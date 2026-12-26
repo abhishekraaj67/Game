@@ -151,7 +151,7 @@
     🥟 Neeli roshni tak <b>samosa delivery</b> karo, paisa kamao.<br>
     🪙 Sikke uthao, gali-gali ghumo.<br>
     🚓 Traffic ya logo ko thoka to <b>wanted star</b> badhega, police peeche padegi!<br><br>
-    🤖 Sheher me <b>4 Muse agent NPC</b> khade hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>GAS dabaye rakho, ◀ ▶ se steering, 🌶️ nitro, 📯 horn.
+    🤖 Sheher me <b>4 brainrot NPC</b> khade hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>GAS dabaye rakho, ◀ ▶ se steering, 🌶️ nitro, 📯 horn.
   </div>
   <button class="big-btn" id="btn-start">🌆 CITY ME GHUSO</button>
   <div class="tiny">GTA jaisa free roam — chhota mohalla sample, download nahi</div>
@@ -652,21 +652,21 @@ function makeAgentFigure(bodyColor, headColor, capColor) {
   return g;
 }
 const AGENTS = [
-  { id:"manager", name:"Manager 12", role:"CITY MANAGER • CHAURAHA", x:11, z:11,
+  { id:"manager", name:"Samosa Shark", role:"CITY BOSS • CHAURAHA", x:11, z:11,
     body:0x1f3a93, head:0xf2c79b, cap:0xffb020, pitch:0.9, rate:1.0,
-    greet:"Ruko ruko! Main Manager 12, is sheher ka manager. Delivery ka kaam chahiye to bolo, mission deta hu. Score ka hisaab bhi mere paas hai.",
+    greet:"Ruko ruko! Main Samosa Shark, is sheher ka boss. Delivery ka kaam chahiye to bolo, mission deta hu. Score ka hisaab bhi mere paas hai.",
     chips:["Mission do","Paisa kaise kamau?","Sheher me kya hai?","Bye"] },
-  { id:"assistant", name:"Assistant 87", role:"CAPITAL WALA • BANK", x:88, z:-72,
+  { id:"assistant", name:"Auto Haathi", role:"CAPITAL WALA • BANK", x:88, z:-72,
     body:0x0e5c3f, head:0xf2c79b, cap:0x2ee6a8, pitch:1.05, rate:1.12,
-    greet:"Assistant 87, Capital wala. Paisa badhana hai to hisaab samjho — delivery tez, sikke saath me, wanted bilkul nahi. Bolo, kya plan hai?",
+    greet:"Auto Haathi, Capital wala. Paisa badhana hai to hisaab samjho — delivery tez, sikke saath me, wanted bilkul nahi. Bolo, kya plan hai?",
     chips:["Paisa badhao","Investment tip do","Mission do","Bye"] },
-  { id:"astro", name:"Astro 478", role:"HISTORY GUIDE • PURANI HAVELI", x:-150, z:88,
+  { id:"astro", name:"Jalebi Jinn", role:"KAHANI WALA • PURANI HAVELI", x:-150, z:88,
     body:0x5b2a86, head:0xe8b48a, cap:0xb98cff, pitch:0.72, rate:0.92,
-    greet:"Astro 478. Is mohalle ki har gali ka itihaas mujhe pata hai. Khazane ka clue chahiye to poochho, kahani bhi suna dunga.",
+    greet:"Jalebi Jinn. Is mohalle ki har gali ka itihaas mujhe pata hai. Khazane ka clue chahiye to poochho, kahani bhi suna dunga.",
     chips:["Khazana kahan hai?","Kahani sunao","Mission do","Bye"] },
-  { id:"scary", name:"Scary Raaj", role:"ANDHERI GALI KA SHIKARI", x:-88, z:-150,
+  { id:"scary", name:"Kala Bhoot", role:"ANDHERI GALI KA SHIKARI", x:-88, z:-150,
     body:0x1a1a22, head:0xd8d3c3, cap:0xff2e4d, pitch:0.5, rate:0.82,
-    greet:"...Scary Raaj. Andheri gali me akele aa gaye? Race ka challenge hai — himmat hai to bolo. Haar gaye to bhoot peeche padega.",
+    greet:"...Kala Bhoot. Andheri gali me akele aa gaye? Race ka challenge hai — himmat hai to bolo. Haar gaye to bhoot peeche padega.",
     chips:["Race challenge","Dar nahi lagta","Mission do","Bye"] },
 ];
 for (const a of AGENTS) {
@@ -717,7 +717,7 @@ function agentReply(agent, raw) {
       state.money += 100;
       return { text: "Capital tip: pehle delivery, phir sikke, wanted se bacho. Ye lo 100 rupay ka shagun — ab isse badha kar dikhao!", action: "money" };
     }
-    return { text: "Paisa delivery aur sikkon se aata hai. Bank ke paas Assistant 87 khada hai, usse hisaab seekho." };
+    return { text: "Paisa delivery aur sikkon se aata hai. Bank ke paas Auto Haathi khada hai, usse hisaab seekho." };
   }
   if (has("khazana", "clue", "chhupa", "treasure")) {
     state.money += 50;
@@ -729,10 +729,10 @@ function agentReply(agent, raw) {
   if (has("dar", "bhoot", "scary", "himmat")) {
     return { text: agent.id === "scary" ?
       "Dar nahi lagta? Phir race me dikhao. Nitro dabao aur bhaago, main dekh raha hu." :
-      "Scary Raaj andheri gali me khada hai, dakshin-paschim kone me. Himmat ho to race challenge le lo." };
+      "Kala Bhoot andheri gali me khada hai, dakshin-paschim kone me. Himmat ho to race challenge le lo." };
   }
   if (has("sheher", "city", "kya hai", "kahan", "rasta")) {
-    return { text: "Sheher me 4 agent hain: main chaurahe par, Assistant 87 bank par, Astro 478 purani haveli par, Scary Raaj andheri gali me. Minimap par rang-birange nishan dekho." };
+    return { text: "Sheher me 4 khaas log hain: Samosa Shark chaurahe par, Auto Haathi bank par, Jalebi Jinn purani haveli par, Kala Bhoot andheri gali me. Minimap par rang-birange nishan dekho." };
   }
   if (has("hello", "hi", "namaste", "kaun ho", "naam")) {
     return { text: agent.greet };
@@ -761,7 +761,7 @@ function openChat(agent) {
   document.getElementById("chat-panel").style.display = "block";
   document.getElementById("btn-talk").style.display = "none";
   document.getElementById("chat-name").textContent = "🤖 " + agent.name;
-  document.getElementById("chat-role").textContent = agent.role + " • AI NPC";
+  document.getElementById("chat-role").textContent = agent.role + " • NPC";
   document.getElementById("chat-log").innerHTML = "";
   const chips = document.getElementById("chat-chips");
   chips.innerHTML = "";

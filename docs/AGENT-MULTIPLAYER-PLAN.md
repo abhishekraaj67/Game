@@ -191,3 +191,15 @@ Har khaas NPC sirf khada nahi rahega — **bolega bhi, chat bhi karega.**
 - Phase 3: asal agent API se jawab dega, apni personality me.
 - Dono me boli par filter aur rate limit rahegi — gaali/private baat
   rukegi, spam band hoga.
+
+## Faisla badla (26 Dec 2026)
+
+**Humare agent (Manager 12, Assistant 87, Astro 478, Scary Raaj)
+game me NPC nahi honge.** Abhishek ka saaf order hai.
+Sheher ke khaas NPC apne original brainrot character hain:
+Samosa Shark (City Boss), Auto Haathi (Capital wala),
+Jalebi Jinn (Kahani wala), Kala Bhoot (andheri gali).
+Asal Muse sirf **player apna** layega — Apna Muse Jodo (BYO) se.
+Upar wale phase plan me jahan "chaaron agent" likha hai, wahan
+ab matlab hai: NPC shareer inhi 4 character ke, aur asal agent
+sirf player ke apne Muse honge.
