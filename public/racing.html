@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Brainrot Racing — Auto Wala Grand Prix</title>
+<title>Samosa Racing — Auto Wala Grand Prix</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#1a0f1e; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -63,7 +63,7 @@
 <button class="ctl" id="btn-nitro" aria-label="Nitro">🌶️<br>NITRO</button>
 
 <div class="overlay" id="start-screen">
-  <h1>BRAINROT<br>RACING</h1>
+  <h1>SAMOSA<br>RACING</h1>
   <div class="subtitle">🛺 AUTO WALA GRAND PRIX 🦈</div>
   <div class="card">
     <b>Samosa Shark</b> auto lekar nikla hai!<br>
@@ -570,7 +570,7 @@ addEventListener("keyup", e => {
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-share").addEventListener("click", () => {
-  const text = `🏁 Brainrot Racing me mera score ${Math.floor(state.score)}! ` +
+  const text = `🏁 Samosa Racing me mera score ${Math.floor(state.score)}! ` +
     `${state.overtake} overtake, ${state.nearMiss} near miss 🛺🦈 ` +
     `Tum Samosa Shark ko hara sakte ho?`;
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");

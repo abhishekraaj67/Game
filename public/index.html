@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Brainrot Open World — Samosa Shark City</title>
+<title>Samosa Shark City — Open World</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#1a0f1e; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -149,14 +149,14 @@
 </div>
 
 <div class="overlay" id="start-screen">
-  <h1>BRAINROT<br>OPEN WORLD</h1>
-  <div class="subtitle">🦈 SAMOSA SHARK CITY 🛺</div>
+  <h1>SAMOSA SHARK<br>CITY</h1>
+  <div class="subtitle">🌆 OPEN WORLD MOHALLA 🛺</div>
   <div class="card">
     Poora mohalla tumhara hai — <b>jahan chaaho gaadi ghumao</b>, koi fixed track nahi!<br>
     🥟 Neeli roshni tak <b>samosa delivery</b> karo, paisa kamao.<br>
     🪙 Sikke uthao, gali-gali ghumo.<br>
     🚓 Traffic ya logo ko thoka to <b>wanted star</b> badhega, police peeche padegi!<br><br>
-    🤖 Sheher me <b>4 brainrot NPC</b> khade hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>GAS dabaye rakho, ◀ ▶ se steering, 🌶️ nitro, 📯 horn.
+    🤖 Sheher me <b>4 khaas NPC</b> khade hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>GAS dabaye rakho, ◀ ▶ se steering, 🌶️ nitro, 📯 horn.
   </div>
   <button class="big-btn" id="btn-start">🌆 CITY ME GHUSO</button>
   <div class="tiny">GTA jaisa free roam — chhota mohalla sample, download nahi</div>
@@ -556,7 +556,7 @@ for (let i = 0; i < 2; i++) {
   police.push({ mesh: p, heading: 0, speed: 0, active: false });
 }
 
-/* pedestrians: chhote brainrot log */
+/* pedestrians: chhote mohalla log */
 const peds = [];
 for (let i = 0; i < 16; i++) {
   const g = new THREE.Group();
@@ -980,7 +980,7 @@ addEventListener("keyup", e => {
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-share").addEventListener("click", () => {
-  const text = `🌆 Brainrot Open World me maine ₹${state.money} kamaye! ` +
+  const text = `🌆 Samosa Shark City me maine ₹${state.money} kamaye! ` +
     `${state.deliveries} delivery, ${state.coinCount} sikke 🛺🦈 Samosa Shark City me mujhe hara sakte ho?`;
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
 });

@@ -1,4 +1,4 @@
-# Brainrot Open World — Samosa Shark City
+# Samosa Shark City — Open World
 
 Browser me chalne wala 3D open-world racing game. Download nahi, seedha link kholo aur khelo.
 Phone par **landscape** mode me best chalta hai.
