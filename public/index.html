@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Samosa Shark City — Open World</title>
+<title>Mohalla Royale — Drop, Loot, Zone, Gaadi</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#1a0f1e; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -149,8 +149,8 @@
 </div>
 
 <div class="overlay" id="start-screen">
-  <h1>SAMOSA SHARK<br>CITY</h1>
-  <div class="subtitle">🌆 OPEN WORLD MOHALLA 🛺</div>
+  <h1>MOHALLA<br>ROYALE</h1>
+  <div class="subtitle">🏆 DROP • LOOT • ZONE • GAADI 🛺</div>
   <div class="card">
     Poora mohalla tumhara hai — <b>jahan chaaho gaadi ghumao</b>, koi fixed track nahi!<br>
     🥟 Neeli roshni tak <b>samosa delivery</b> karo, paisa kamao.<br>
@@ -164,7 +164,7 @@
 
 <div class="overlay hidden" id="over-screen">
   <h1 id="over-title" style="font-size:clamp(34px,10vw,62px)">⏰ TIME KHATM</h1>
-  <div class="subtitle" id="over-line">Samosa Shark ka din khatm!</div>
+  <div class="subtitle" id="over-line">Mohalla Royale ka din khatm!</div>
   <div class="card"><div class="score-grid">
     <div>PAISA<div class="num">₹<span id="final-money">0</span></div></div>
     <div>BEST<div class="num">₹<span id="final-best">0</span></div></div>
@@ -657,9 +657,9 @@ function makeAgentFigure(bodyColor, headColor, capColor) {
   return g;
 }
 const AGENTS = [
-  { id:"manager", name:"Samosa Shark", role:"CITY BOSS • CHAURAHA", x:11, z:11,
+  { id:"manager", name:"Chauraaha Bhaiya", role:"MOHALLA BOSS • CHAURAHA", x:11, z:11,
     body:0x1f3a93, head:0xf2c79b, cap:0xffb020, pitch:0.9, rate:1.0,
-    greet:"Ruko ruko! Main Samosa Shark, is sheher ka boss. Delivery ka kaam chahiye to bolo, mission deta hu. Score ka hisaab bhi mere paas hai.",
+    greet:"Ruko ruko! Main Chauraaha Bhaiya, is mohalle ka boss. Delivery ka kaam chahiye to bolo, mission deta hu. Score ka hisaab bhi mere paas hai.",
     chips:["Mission do","Paisa kaise kamau?","Sheher me kya hai?","Bye"] },
   { id:"assistant", name:"Auto Haathi", role:"CAPITAL WALA • BANK", x:88, z:-72,
     body:0x0e5c3f, head:0xf2c79b, cap:0x2ee6a8, pitch:1.05, rate:1.12,
@@ -729,7 +729,7 @@ function agentReply(agent, raw) {
     return { text: "Clue suno: chauraahon par sikke chamakte hain, aur neeli roshni hamesha paisa deti hai. Ye 50 rupay meri taraf se, kahani ka inaam.", action: "money" };
   }
   if (has("kahani", "history", "itihaas", "purana")) {
-    return { text: "Ye mohalla kabhi Samosa Shark ka adda tha. Har gali me ek dukaan, har chaurahe par ek kahani. Aaj bhi raat ko andheri gali me kuch hilta hai..." };
+    return { text: "Ye mohalla kabhi Chauraaha Bhaiya ka adda tha. Har gali me ek dukaan, har chaurahe par ek kahani. Aaj bhi raat ko andheri gali me kuch hilta hai..." };
   }
   if (has("dar", "bhoot", "scary", "himmat")) {
     return { text: agent.id === "scary" ?
@@ -737,7 +737,7 @@ function agentReply(agent, raw) {
       "Kala Bhoot andheri gali me khada hai, dakshin-paschim kone me. Himmat ho to race challenge le lo." };
   }
   if (has("sheher", "city", "kya hai", "kahan", "rasta")) {
-    return { text: "Sheher me 4 khaas log hain: Samosa Shark chaurahe par, Auto Haathi bank par, Jalebi Jinn purani haveli par, Kala Bhoot andheri gali me. Minimap par rang-birange nishan dekho." };
+    return { text: "Mohalle me 4 khaas log hain: Chauraaha Bhaiya chaurahe par, Auto Haathi bank par, Jalebi Jinn purani haveli par, Kala Bhoot andheri gali me. Minimap par rang-birange nishan dekho." };
   }
   if (has("hello", "hi", "namaste", "kaun ho", "naam")) {
     return { text: agent.greet };
@@ -911,9 +911,9 @@ function endGame(busted) {
     localStorage.setItem("brainrot-openworld-best", String(state.best));
   }
   $("over-title").textContent = busted ? "🚓 PAKDE GAYE!" : "⏰ TIME KHATM";
-  $("over-line").textContent = busted ? "Police ne Samosa Shark ko dhar liya!" :
+  $("over-line").textContent = busted ? "Police ne dhar liya, bhaiya!" :
     state.money >= 1500 ? "🔥 City ka raja ban gaya!" :
-    state.money >= 800 ? "😎 Kya delivery speed thi!" : "🦈 Samosa Shark ka din khatm!";
+    state.money >= 800 ? "😎 Kya delivery speed thi!" : "🏆 Mohalla Royale ka din khatm!";
   $("final-money").textContent = state.money;
   $("final-best").textContent = state.best;
   $("final-del").textContent = state.deliveries;
@@ -980,8 +980,8 @@ addEventListener("keyup", e => {
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-share").addEventListener("click", () => {
-  const text = `🌆 Samosa Shark City me maine ₹${state.money} kamaye! ` +
-    `${state.deliveries} delivery, ${state.coinCount} sikke 🛺🦈 Samosa Shark City me mujhe hara sakte ho?`;
+  const text = `🏆 Mohalla Royale me maine ₹${state.money} kamaye! ` +
+    `${state.deliveries} delivery, ${state.coinCount} sikke 🛺 Mohalla Royale me mujhe hara sakte ho?`;
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
 });
 

@@ -1,4 +1,8 @@
-# Samosa Shark City — Open World
+# Mohalla Royale — Drop, Loot, Zone, Gaadi
+
+Free Fire + GTA combo browser game. Naam research karke final hua (26 Dec 2026):
+Brainrot aur Samosa Shark naam Abhishek ne hataye, City Royale pehle se bhara tha,
+Mohalla Royale khaali mila. Live: https://mohalla-royale.bholu12.workers.dev/
 
 Browser me chalne wala 3D open-world racing game. Download nahi, seedha link kholo aur khelo.
 Phone par **landscape** mode me best chalta hai.
