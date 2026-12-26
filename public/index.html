@@ -63,17 +63,22 @@
     #btn-gas { width:82px; height:82px; font-size:16px; right:12px; }
     #btn-brake { width:64px; height:64px; right:106px; font-size:11px; }
     #btn-nitro { width:56px; height:56px; right:26px; bottom:106px; font-size:19px; }
-    h1 { font-size:clamp(30px,9vh,54px); }
-    .card { font-size:14px; padding:11px 17px; line-height:1.45; }
-    .big-btn { padding:12px 36px; font-size:20px; }
-    .overlay { gap:9px; padding:14px; }
+    h1 { font-size:clamp(24px,8vh,40px); }
+    h1 br { display:none; }
+    .subtitle { font-size:15px; }
+    .card { font-size:13px; padding:9px 15px; line-height:1.4; max-width:640px; }
+    .big-btn { padding:11px 34px; font-size:19px; position:sticky; bottom:6px; }
+    .overlay { gap:7px; padding:10px 14px; justify-content:flex-start; overflow-y:auto; }
+    .tiny { display:none; }
+    #btn-voice { top:158px; left:10px; width:40px; height:40px; font-size:17px; }
+    #btn-talk { bottom:96px; padding:10px 18px; font-size:15px; }
   }
 
   /* ===== Agent NPC chat (Phase 0) ===== */
   #btn-talk { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:8; display:none;
     background:#ffb020; color:#1a1200; border:3px solid #fff3d6; border-radius:999px;
     padding:12px 22px; font-size:17px; font-weight:900; box-shadow:0 6px 24px rgba(0,0,0,.45); cursor:pointer; }
-  #btn-voice { position:fixed; top:86px; left:12px; margin-top:74px; z-index:8; width:44px; height:44px;
+  #btn-voice { position:fixed; top:196px; left:12px; z-index:8; width:44px; height:44px;
     border-radius:50%; border:2px solid rgba(255,210,110,.9); background:rgba(10,6,20,.65);
     color:#fff; font-size:20px; cursor:pointer; }
   #chat-panel { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:9; display:none;
