@@ -7,84 +7,75 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#1a0f1e; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#20262b; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   #game { position:fixed; inset:0; touch-action:none; }
   canvas { display:block; }
-  #hud { position:fixed; top:0; left:0; right:0; padding:10px 12px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; color:#fff; z-index:5; }
-  .hud-box { background:rgba(10,6,20,.55); border:2px solid rgba(255,190,60,.85); border-radius:14px; padding:5px 13px; text-align:center; }
-  .hud-label { font-size:10px; letter-spacing:2px; color:#ffcf6e; font-weight:700; }
-  .hud-value { font-size:24px; font-weight:900; line-height:1.05; text-shadow:0 2px 0 #7a2d00; }
-  #wanted { font-size:20px; letter-spacing:2px; min-height:24px; }
-  #minimap { position:fixed; top:86px; right:12px; width:118px; height:118px; border-radius:50%; border:3px solid rgba(255,210,110,.9); background:rgba(18,24,20,.82); z-index:5; pointer-events:none; }
-  #mission { position:fixed; top:86px; left:12px; z-index:5; pointer-events:none; color:#fff; background:rgba(10,6,20,.6); border:2px solid rgba(125,249,255,.8); border-radius:14px; padding:8px 12px; max-width:46vw; }
-  #mission-title { font-size:11px; letter-spacing:2px; color:#7df9ff; font-weight:800; }
-  #mission-text { font-size:16px; font-weight:800; line-height:1.25; }
-  #mission-arrow { display:inline-block; font-size:22px; transition:transform .15s linear; }
-  #popup { position:fixed; top:30%; left:50%; transform:translate(-50%,-50%); z-index:6; color:#ffe082; font-size:clamp(26px,8vw,50px); font-weight:1000; text-align:center; pointer-events:none; opacity:0; text-shadow:0 3px 0 #b34700,0 6px 18px rgba(0,0,0,.6); white-space:nowrap; }
+  #hud { position:fixed; top:0; left:0; right:0; padding:8px 10px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; color:#F2F0E9; z-index:5; }
+  .hud-box { background:rgba(32,35,38,.85); border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:4px 10px; text-align:center; min-width:74px; }
+  .hud-label { font-size:10px; letter-spacing:2px; color:#A9ADB2; font-weight:700; }
+  .hud-value { font-size:17px; font-weight:800; line-height:1.15; }
+  #wanted { color:#D65353; font-size:15px; letter-spacing:2px; min-height:19px; }
+  #minimap { position:fixed; top:64px; right:10px; width:96px; height:96px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:rgba(32,35,38,.85); z-index:5; pointer-events:none; }
+  #popup { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:6; color:#fff; background:rgba(32,35,38,.88); border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:7px 16px; font-size:14px; font-weight:700; text-align:center; pointer-events:none; opacity:0; white-space:nowrap; max-width:92vw; }
   #popup.show { animation:pop 1s ease-out forwards; }
-  @keyframes pop { 0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-3deg)} 25%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(2deg)} 100%{opacity:0;transform:translate(-50%,-85%) scale(1)} }
+  @keyframes pop { 0%{opacity:0;transform:translateX(-50%) translateY(-8px)} 18%{opacity:1;transform:translateX(-50%) translateY(0)} 85%{opacity:1} 100%{opacity:0;transform:translateX(-50%) translateY(-6px)} }
   /* ===== Controls: left joystick + right action button (mobile pehle) ===== */
   body { touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; }
-  .ctl { position:fixed; z-index:7; border-radius:50%; border:3px solid rgba(255,255,255,.75);
-    background:rgba(15,8,30,.5); color:#fff; font-weight:900; touch-action:none;
-    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer; }
-  .ctl.on { filter:brightness(1.45); transform:scale(.93); }
-  #joystick { position:fixed; left:18px; bottom:22px; width:138px; height:138px; z-index:7;
-    border-radius:50%; border:3px solid rgba(255,255,255,.55);
-    background:radial-gradient(circle, rgba(255,255,255,.10) 0 34%, rgba(15,8,30,.42) 35% 100%);
+  .ctl { position:fixed; z-index:7; border-radius:14px; border:1px solid rgba(255,255,255,.28);
+    background:#303438; color:#F2F0E9; font-weight:800; letter-spacing:1px; touch-action:none;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .ctl.on { filter:brightness(1.25); transform:scale(.96); }
+  #joystick { position:fixed; left:16px; bottom:20px; width:118px; height:118px; z-index:7;
+    border-radius:50%; border:1.5px solid rgba(255,255,255,.35);
+    background:rgba(32,35,38,.28);
     touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-  #joystick::before, #joystick::after { content:""; position:absolute; background:rgba(255,255,255,.22); }
+  #joystick::before, #joystick::after { content:""; position:absolute; background:rgba(255,255,255,.14); }
   #joystick::before { left:50%; top:10px; bottom:10px; width:2px; transform:translateX(-50%); }
   #joystick::after { top:50%; left:10px; right:10px; height:2px; transform:translateY(-50%); }
-  #joy-knob { position:absolute; left:50%; top:50%; width:60px; height:60px; border-radius:50%;
+  #joy-knob { position:absolute; left:50%; top:50%; width:48px; height:48px; border-radius:50%;
     transform:translate(-50%,-50%); pointer-events:none;
-    background:radial-gradient(circle at 35% 30%, #ffe3f4, #ff2ea6 72%);
-    border:3px solid #fff; box-shadow:0 6px 18px rgba(0,0,0,.5); }
-  #btn-gas { right:18px; bottom:22px; width:98px; height:98px; font-size:19px;
-    background:radial-gradient(circle at 35% 30%,#69f0ae,#00a152 72%); border-color:#ccff90; }
-  #btn-brake { right:128px; bottom:22px; width:80px; height:80px; font-size:14px;
-    background:radial-gradient(circle at 35% 30%,#ff8a80,#c62828 72%); }
-  #btn-nitro { right:30px; bottom:134px; width:68px; height:68px; font-size:24px;
-    background:radial-gradient(circle at 35% 30%,#ff8a50,#d81b06 72%); border-color:#ffd54f; }
-  #btn-horn { right:140px; bottom:116px; width:58px; height:58px; font-size:23px; }
-  .overlay { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; color:#fff; background:radial-gradient(ellipse at 50% 35%,rgba(90,20,80,.32),rgba(8,3,18,.76) 75%); }
+    background:#303438;
+    border:1px solid rgba(255,255,255,.45); box-shadow:0 3px 10px rgba(0,0,0,.4); }
+  #btn-gas { right:16px; bottom:20px; width:88px; height:64px; font-size:16px;
+    background:#E6AD42; color:#202326; border-color:rgba(255,255,255,.35); }
+  #btn-brake { right:114px; bottom:20px; width:76px; height:56px; font-size:13px; color:#F0B9B9; }
+  #btn-nitro { right:16px; bottom:94px; width:76px; height:48px; font-size:12px; }
+  #btn-horn { right:114px; bottom:86px; width:64px; height:44px; font-size:12px; }
+  .overlay { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; color:#fff; background:linear-gradient(180deg,rgba(18,24,28,.55),rgba(18,24,28,.82)); }
   .hidden { display:none !important; }
-  h1 { font-size:clamp(36px,11vw,72px); font-weight:1000; line-height:.95; background:linear-gradient(180deg,#fff59d,#ffb300 55%,#ff5722); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 4px 0 rgba(90,20,0,.85)); }
-  .subtitle { font-size:clamp(16px,5vw,25px); font-weight:800; color:#7df9ff; text-shadow:0 2px 0 #00363d; letter-spacing:2px; }
-  .card { background:rgba(12,6,26,.74); border:2px solid rgba(255,190,60,.8); border-radius:18px; padding:15px 21px; max-width:460px; font-size:16px; line-height:1.55; }
-  .card b { color:#ffcf6e; }
-  .big-btn { cursor:pointer; border:0; border-radius:999px; padding:16px 42px; font-size:23px; font-weight:1000; color:#3a1500; background:linear-gradient(180deg,#ffe082,#ff9100); box-shadow:0 6px 0 #a64a00,0 12px 26px rgba(0,0,0,.5); }
-  .big-btn:active { transform:translateY(4px); box-shadow:0 2px 0 #a64a00; }
-  .share-btn { background:linear-gradient(180deg,#a5ffb0,#25d366); box-shadow:0 6px 0 #128c4a; color:#04331a; font-size:18px; padding:13px 30px; }
+  h1 { font-size:clamp(34px,10vw,64px); font-weight:900; line-height:1; color:#fff; letter-spacing:1px; text-shadow:0 2px 14px rgba(0,0,0,.5); }
+  .subtitle { font-size:clamp(13px,4vw,18px); font-weight:700; color:#A9ADB2; letter-spacing:3px; }
+  .card { background:rgba(32,35,38,.88); border:1px solid rgba(255,255,255,.22); border-radius:14px; padding:15px 21px; max-width:460px; font-size:16px; line-height:1.55; }
+  .card b { color:#E6AD42; }
+  .big-btn { cursor:pointer; border:0; border-radius:12px; padding:15px 40px; font-size:20px; font-weight:800; color:#202326; background:#E6AD42; box-shadow:0 8px 22px rgba(0,0,0,.45); }
+  .big-btn:active { transform:translateY(2px); }
+  .share-btn { background:#2c343a; color:#fff; font-size:16px; padding:12px 28px; }
   .score-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 26px; font-size:16px; }
-  .score-grid .num { font-size:29px; font-weight:1000; color:#ffe082; }
+  .score-grid .num { font-size:27px; font-weight:800; color:#E6AD42; }
   .tiny { font-size:13px; opacity:.85; }
 
-  #rotate-overlay { position:fixed; inset:0; z-index:30; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:radial-gradient(ellipse at 50% 40%,#4a1c5c,#12061f 78%); color:#fff; text-align:center; padding:28px; }
+  #rotate-overlay { position:fixed; inset:0; z-index:30; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:linear-gradient(180deg,#232b30,#14191d); color:#fff; text-align:center; padding:28px; }
   #rotate-overlay .phone { font-size:74px; animation:tilt 1.4s ease-in-out infinite; }
   @keyframes tilt { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(90deg)} }
-  #rotate-overlay h2 { font-size:30px; font-weight:1000; color:#ffe082; }
+  #rotate-overlay h2 { font-size:28px; font-weight:800; color:#fff; }
   #rotate-overlay p { font-size:17px; line-height:1.5; opacity:.92; }
   @media (orientation: portrait) {
-    #minimap { width:86px; height:86px; top:80px; right:10px; }
-    #mission { top:80px; max-width:52vw; }
-    #mission-text { font-size:14px; }
+    #minimap { width:84px; height:84px; top:64px; right:10px; }
     #mode-chip { top:auto; bottom:176px; }
-    #btn-voice { top:178px; }
+    #btn-voice { top:140px; }
   }
   @media (orientation: landscape) and (max-height: 540px) {
     #hud { padding:6px 10px; }
     .hud-value { font-size:19px; }
     #wanted { font-size:16px; min-height:19px; }
-    #mission { top:62px; left:10px; padding:6px 10px; }
-    #mission-text { font-size:14px; }
-    #minimap { top:62px; right:10px; width:94px; height:94px; }
-    #joystick { left:14px; bottom:14px; width:118px; height:118px; }
-    #joy-knob { width:52px; height:52px; }
-    #btn-gas { width:86px; height:86px; font-size:16px; right:14px; bottom:14px; }
-    #btn-brake { width:70px; height:70px; right:112px; bottom:14px; font-size:12px; }
-    #btn-nitro { width:58px; height:58px; right:26px; bottom:112px; font-size:20px; }
-    #btn-horn { width:50px; height:50px; right:122px; bottom:96px; font-size:19px; }
+    #minimap { top:54px; right:10px; width:84px; height:84px; }
+    #joystick { left:14px; bottom:14px; width:104px; height:104px; }
+    #joy-knob { width:44px; height:44px; }
+    #btn-gas { width:80px; height:56px; font-size:15px; right:14px; bottom:14px; }
+    #btn-brake { width:68px; height:50px; right:104px; bottom:14px; font-size:12px; }
+    #btn-nitro { width:68px; height:42px; right:14px; bottom:80px; font-size:11px; }
+    #btn-horn { width:58px; height:40px; right:104px; bottom:74px; font-size:11px; }
     h1 { font-size:clamp(24px,8vh,40px); }
     h1 br { display:none; }
     .subtitle { font-size:15px; }
@@ -92,55 +83,54 @@
     .big-btn { padding:11px 34px; font-size:19px; position:sticky; bottom:6px; }
     .overlay { gap:7px; padding:10px 14px; justify-content:flex-start; overflow-y:auto; }
     .tiny { display:none; }
-    #btn-voice { top:158px; left:10px; width:40px; height:40px; font-size:17px; }
+    #btn-voice { top:126px; left:10px; }
     #btn-talk { bottom:150px; padding:10px 18px; font-size:15px; }
   }
 
   /* ===== Agent NPC chat (Phase 0) ===== */
-  #btn-talk { position:fixed; left:50%; bottom:186px; transform:translateX(-50%); z-index:8; display:none;
-    background:#ffb020; color:#1a1200; border:3px solid #fff3d6; border-radius:999px;
-    padding:12px 22px; font-size:17px; font-weight:900; box-shadow:0 6px 24px rgba(0,0,0,.45); cursor:pointer; }
-  #btn-voice { position:fixed; top:196px; left:12px; z-index:8; width:44px; height:44px;
-    border-radius:50%; border:2px solid rgba(255,210,110,.9); background:rgba(10,6,20,.65);
-    color:#fff; font-size:20px; cursor:pointer; }
+  #btn-talk { position:fixed; left:50%; bottom:170px; transform:translateX(-50%); z-index:8; display:none;
+    background:#E6AD42; color:#202326; border:1px solid rgba(255,255,255,.4); border-radius:999px;
+    padding:8px 16px; font-size:13px; font-weight:800; letter-spacing:.5px; box-shadow:0 4px 14px rgba(0,0,0,.35); cursor:pointer; border-radius:10px; }
+  #btn-voice { position:fixed; top:150px; left:10px; z-index:8; width:58px; height:34px;
+    border-radius:9px; border:1px solid rgba(255,255,255,.28); background:#303438;
+    color:#F2F0E9; font-size:11px; font-weight:800; letter-spacing:1px; cursor:pointer; }
   #chat-panel { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:9; display:none;
-    width:min(560px,94vw); background:rgba(14,10,28,.94); border:2px solid #ffb020; border-radius:18px;
+    width:min(520px,94vw); background:rgba(32,35,38,.96); border:1px solid rgba(255,255,255,.25); border-radius:14px;
     padding:12px 14px; color:#fff; box-shadow:0 10px 40px rgba(0,0,0,.6); }
   #chat-name { font-weight:900; font-size:17px; }
-  #chat-role { color:#ffd76e; font-size:12px; letter-spacing:1px; font-weight:700; }
+  #chat-role { color:#A9ADB2; font-size:12px; letter-spacing:1px; font-weight:700; }
   #chat-log { max-height:26vh; overflow-y:auto; margin:8px 0; font-size:15px; line-height:1.45; }
-  #chat-log .npc { background:rgba(255,176,32,.14); border-radius:10px; padding:7px 10px; margin:5px 0; }
-  #chat-log .me { background:rgba(125,249,255,.14); border-radius:10px; padding:7px 10px; margin:5px 0 5px 40px; text-align:right; }
+  #chat-log .npc { background:rgba(255,255,255,.08); border-radius:10px; padding:7px 10px; margin:5px 0; }
+  #chat-log .me { background:rgba(76,145,199,.3); border-radius:10px; padding:7px 10px; margin:5px 0 5px 40px; text-align:right; }
   .chips { display:flex; gap:7px; flex-wrap:wrap; margin:7px 0; }
-  .chip { background:#262d52; color:#fff; border:1px solid #4a558f; border-radius:999px;
+  .chip { background:#2c343a; color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:999px;
     padding:8px 13px; font-size:14px; font-weight:700; cursor:pointer; }
   .chat-row { display:flex; gap:7px; }
-  #chat-input { flex:1; border-radius:10px; border:1px solid #4a558f; background:#0f1220; color:#fff;
+  #chat-input { flex:1; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:#14191d; color:#fff;
     padding:11px; font-size:15px; min-width:0; }
-  .chat-btn { background:#ffb020; color:#1a1200; border:0; border-radius:10px; padding:0 15px;
+  .chat-btn { background:#E6AD42; color:#202326; border:0; border-radius:10px; padding:0 15px;
     font-size:16px; font-weight:900; cursor:pointer; }
   #chat-close { position:absolute; top:8px; right:12px; background:none; border:0; color:#fff; font-size:20px; cursor:pointer; }
   /* ===== Vice City style: mode chip + enter/exit ===== */
-  #mode-chip { position:fixed; top:86px; left:50%; transform:translateX(-50%); z-index:6;
-    background:rgba(40,8,44,.72); border:2px solid #ff6ec7; color:#ffe3f4; border-radius:999px;
-    padding:6px 18px; font-size:15px; font-weight:900; letter-spacing:1px; pointer-events:none;
-    text-shadow:0 0 8px #ff2ea6; white-space:nowrap; }
-  #btn-enter { position:fixed; right:16px; bottom:216px; z-index:8; display:none;
-    background:linear-gradient(180deg,#ff8ad4,#ff2ea6); color:#fff; border:3px solid #ffe3f4;
-    border-radius:999px; padding:14px 22px; font-size:17px; font-weight:1000; cursor:pointer;
-    box-shadow:0 0 22px rgba(255,46,166,.75), 0 6px 20px rgba(0,0,0,.45); }
+  #mode-chip { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:6;
+    background:rgba(32,35,38,.82); border:1px solid rgba(255,255,255,.25); color:#fff; border-radius:999px;
+    padding:4px 11px; font-size:11px; font-weight:700; letter-spacing:1px; pointer-events:none; white-space:nowrap; }
+  #btn-enter { position:fixed; right:16px; bottom:154px; z-index:8; display:none;
+    background:#E6AD42; color:#202326; border:1px solid rgba(255,255,255,.45);
+    border-radius:10px; padding:9px 16px; font-size:13px; font-weight:800; letter-spacing:.5px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.35); }
   #btn-enter:active { transform:scale(.95); }
   @media (orientation: landscape) and (max-height: 540px) {
-    #mode-chip { top:62px; font-size:13px; padding:4px 14px; }
-    #btn-enter { bottom:178px; padding:10px 18px; font-size:15px; }
+    #mode-chip { top:54px; font-size:11px; padding:4px 10px; }
+    #btn-enter { bottom:132px; padding:8px 14px; font-size:12px; }
   }
 
   /* portrait layout fix (mode-chip stretch na ho) */
   @media (orientation: portrait) {
-    #mode-chip { top:176px; bottom:auto; left:12px; transform:none; font-size:13px; padding:5px 13px; }
-    #btn-voice { top:216px; left:12px; }
-    #btn-enter { bottom:206px; right:14px; font-size:15px; padding:12px 18px; }
-    #btn-talk { bottom:262px; }
+    #mode-chip { top:64px; bottom:auto; left:10px; transform:none; font-size:11px; padding:4px 10px; }
+    #btn-voice { top:104px; left:10px; }
+    #btn-enter { bottom:154px; right:14px; font-size:13px; padding:9px 15px; }
+    #btn-talk { bottom:216px; }
   }
 </style>
 <script type="importmap">
@@ -159,27 +149,22 @@
 <div id="hud">
   <div class="hud-box"><div class="hud-label">PAISA</div><div class="hud-value">₹<span id="hud-money">0</span></div></div>
   <div class="hud-box"><div class="hud-label">WANTED</div><div id="wanted">☆☆☆☆☆</div></div>
-  <div class="hud-box"><div class="hud-label">TIME</div><div class="hud-value" id="hud-time">90</div></div>
 </div>
 
-<div id="mission">
-  <div id="mission-title">🛵 DELIVERY MISSION</div>
-  <div id="mission-text"><span id="mission-arrow">⬆</span> <span id="mission-name">Samosa pahunchao</span><br><span id="mission-dist">0 m</span></div>
-</div>
-<div id="mode-chip">🚶 PAIDAL</div>
+<div id="mode-chip">PAIDAL</div>
 <canvas id="minimap" width="236" height="236"></canvas>
 <div id="popup"></div>
 
 <div id="joystick" aria-label="Joystick"><div id="joy-knob"></div></div>
-<button class="ctl" id="btn-horn">📯</button>
-<button class="ctl" id="btn-nitro">🌶️</button>
+<button class="ctl" id="btn-horn">HORN</button>
+<button class="ctl" id="btn-nitro">NITRO</button>
 <button class="ctl" id="btn-brake">BRAKE</button>
-<button class="ctl" id="btn-gas">DAUD 🏃</button>
+<button class="ctl" id="btn-gas">DAUD</button>
 
 
-<button id="btn-enter">🚗 GAADI ME BAITHO</button>
-<button id="btn-talk">💬 BAAT KARO</button>
-<button id="btn-voice" title="NPC awaaz on/off">🔊</button>
+<button id="btn-enter">GAADI ME BAITHO</button>
+<button id="btn-talk">BAAT KARO</button>
+<button id="btn-voice" title="NPC awaaz on/off">SOUND</button>
 <div id="chat-panel">
   <button id="chat-close">✕</button>
   <div id="chat-name">Agent</div>
@@ -187,7 +172,7 @@
   <div id="chat-log"></div>
   <div class="chips" id="chat-chips"></div>
   <div class="chat-row">
-    <input id="chat-input" placeholder="Yahan likho... (jaise: mission do)">
+    <input id="chat-input" placeholder="Yahan likho... (jaise: sheher me kya hai)">
     <button class="chat-btn" id="chat-mic">🎤</button>
     <button class="chat-btn" id="chat-send">➤</button>
   </div>
@@ -195,29 +180,27 @@
 
 <div class="overlay" id="start-screen">
   <h1>MOHALLA<br>ROYALE</h1>
-  <div class="subtitle">🌴 SUNSET • NEON • BEACH • GAADI 🌇</div>
+  <div class="subtitle">MODERN INDIAN CITY</div>
   <div class="card">
-    Sunset wala sheher — <b>neon board, palm tree, beach</b> aur poora mohalla tumhara!<br>
-    🚶 <b>Paidal ghumo</b>, daudo, phir kisi bhi khadi gaadi ke paas jaakar <b>GAADI ME BAITHO</b> dabao.<br>
-    🥟 Mission dono tarah ke: paidal package uthao, NPC se milo — ya gaadi se delivery karo.<br>
-    🚓 Logo ko thoka to <b>wanted star</b> badhega, police peeche padegi!<br><br>
-    🤖 Sheher me <b>4 khaas NPC</b> hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>🕹️ <b>Left joystick</b> se chalo/steering, pura dabao to daud • <b>screen ghumao</b> to camera ghumega • right button GAS/BRAKE/DAUD • <b>E</b> = gaadi me baithna/utarna • desktop: WASD + Shift + mouse drag.
+    Asli jaisa Indian sheher — <b>bazaar gali, dukaan, footpath</b> aur poora mohalla tumhara!<br>
+    <b>Paidal ghumo</b>, daudo, phir kisi bhi khadi gaadi ke paas jaakar <b>GAADI ME BAITHO</b> dabao. Koi timer nahi, free-roam hai.<br>
+    Sikke uthao, paisa badhao. Logo ko thoka to <b>wanted star</b> badhega, police peeche padegi.<br><br>
+    Sheher me <b>4 khaas NPC</b> hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi.<br><b>Left joystick</b> se chalo/steering, pura dabao to daud • <b>screen ghumao</b> to camera ghumega • right button GAS/BRAKE/DAUD • <b>E</b> = gaadi me baithna/utarna • desktop: WASD + Shift + mouse drag.
   </div>
-  <button class="big-btn" id="btn-start">🌆 CITY ME GHUSO</button>
+  <button class="big-btn" id="btn-start">SHEHER ME GHUSO</button>
   <div class="tiny">GTA jaisa free roam — chhota mohalla sample, download nahi</div>
 </div>
 
 <div class="overlay hidden" id="over-screen">
-  <h1 id="over-title" style="font-size:clamp(34px,10vw,62px)">⏰ TIME KHATM</h1>
+  <h1 id="over-title" style="font-size:clamp(34px,10vw,62px)">PAKDE GAYE</h1>
   <div class="subtitle" id="over-line">Mohalla Royale ka din khatm!</div>
   <div class="card"><div class="score-grid">
     <div>PAISA<div class="num">₹<span id="final-money">0</span></div></div>
     <div>BEST<div class="num">₹<span id="final-best">0</span></div></div>
-    <div>DELIVERY<div class="num" id="final-del">0</div></div>
     <div>SIKKE<div class="num" id="final-coin">0</div></div>
   </div></div>
-  <button class="big-btn" id="btn-again">🔁 PHIR KHELO</button>
-  <button class="big-btn share-btn" id="btn-share">📲 SCORE WHATSAPP PAR BHEJO</button>
+  <button class="big-btn" id="btn-again">PHIR KHELO</button>
+  <button class="big-btn share-btn" id="btn-share">SCORE WHATSAPP PAR BHEJO</button>
 </div>
 
 <script type="module">
@@ -235,18 +218,18 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.05;
 document.getElementById("game").appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xd97a7e, 90, 340);
+scene.fog = new THREE.Fog(0xc4d2d8, 110, 380);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 600);
 camera.position.set(0, 6, 14);
 
-const hemi = new THREE.HemisphereLight(0xffd9b0, 0x3d3555, 1.05);
+const hemi = new THREE.HemisphereLight(0xdcecf5, 0x6b6257, 1.38);
 scene.add(hemi);
-scene.add(new THREE.AmbientLight(0xffc9a3, 0.22));
-const sun = new THREE.DirectionalLight(0xffb066, 3.4);
+scene.add(new THREE.AmbientLight(0xe8e2d8, 0.18));
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.1);
 sun.position.set(-60, 80, -70);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -262,21 +245,21 @@ scene.add(sun, sun.target);
   const c = document.createElement("canvas"); c.width = 4; c.height = 256;
   const g = c.getContext("2d");
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, "#1b3a6b"); grad.addColorStop(0.32, "#5b2a86");
-  grad.addColorStop(0.58, "#e5448e"); grad.addColorStop(0.8, "#ff7a45");
-  grad.addColorStop(0.94, "#ffb347"); grad.addColorStop(1, "#ffe29a");
+  grad.addColorStop(0, "#5f93b8"); grad.addColorStop(0.4, "#93b8cc");
+  grad.addColorStop(0.72, "#c3d5dc"); grad.addColorStop(0.92, "#e6ddcb");
+  grad.addColorStop(1, "#efe6d4");
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
   window.__skyMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false });
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), window.__skyMat));
   const sunBall = new THREE.Mesh(new THREE.CircleGeometry(38, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }));
+    new THREE.MeshBasicMaterial({ color: 0xfff3d6, fog: false }));
   sunBall.position.set(330, 46, -190); sunBall.lookAt(0, 30, 0);
   const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(62, 40),
-    new THREE.MeshBasicMaterial({ color: 0xff6ec7, transparent: true, opacity: 0.32, fog: false }));
+    new THREE.MeshBasicMaterial({ color: 0xffe9c4, transparent: true, opacity: 0.22, fog: false }));
   sunGlow.position.copy(sunBall.position).multiplyScalar(1.01); sunGlow.lookAt(0, 30, 0);
   scene.add(sunGlow);
   scene.add(sunBall);
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffd9e8, transparent: true, opacity: 0.55, fog: false });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: 0.6, fog: false });
   window.__clouds = [];
   for (let i = 0; i < 16; i++) {
     const cl = new THREE.Group();
@@ -291,7 +274,7 @@ scene.add(sun, sun.target);
   }
   /* pakshi: halke V aakar, ghumte hue */
   window.__birds = [];
-  const birdMat = new THREE.MeshBasicMaterial({ color: 0x2a1e3a, fog: false });
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x3a444c, fog: false });
   for (let i = 0; i < 14; i++) {
     const bird = new THREE.Group();
     for (const sx of [-1, 1]) {
@@ -358,33 +341,55 @@ function signTexture(text, bg, fg) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const SIGNS = [
-  signTexture("CHAI ☕", "#2a0a2e", "#ff6ec7"), signTexture("SAMOSA", "#062a1e", "#2ee6a8"),
-  signTexture("PALM HOTEL", "#0a1e3a", "#35c4ff"), signTexture("DHABA", "#2e0a3a", "#ffd54f"),
-  signTexture("BEACH CAFE", "#08303a", "#7df9ff"), signTexture("MOBILE", "#1a0a2e", "#b98cff"),
-  signTexture("KIRANA", "#33140a", "#ffb347"), signTexture("GARAGE", "#0a2a2e", "#2ee6c8"),
-  signTexture("CINEMA", "#330a2a", "#ff2ea6"), signTexture("DISCO", "#140a33", "#ff8ad4"),
-  signTexture("MOHALLA", "#2e0a14", "#ffe082"), signTexture("NEON BAR", "#0a0a2e", "#6ee7ff"),
+const SIGNS = [   /* muted board, original naam — neon band */
+  signTexture("CHAI POINT", "#3d2c22", "#f2e4c8"), signTexture("SAMOSA BHANDAR", "#4a3226", "#f5e9d0"),
+  signTexture("HOTEL PALM", "#33424e", "#eef2f0"), signTexture("DHABA", "#5a3a28", "#f7ecd4"),
+  signTexture("CAFE", "#2e4038", "#eef2ec"), signTexture("MOBILE REPAIR", "#2c3a4a", "#e8eef4"),
+  signTexture("KIRANA STORE", "#4e3b2a", "#f5ecd8"), signTexture("GARAGE", "#37424a", "#e8ecec"),
+  signTexture("CINEMA", "#4a3436", "#f2e6e2"), signTexture("GENERAL STORE", "#3a4234", "#eef0e4"),
+  signTexture("MOHALLA BAZAAR", "#54402c", "#f7eeda"), signTexture("MEDICAL STORE", "#2e4a42", "#eaf2ee"),
 ];
 
 /* ================= city ================= */
 const colliders = [];   /* {minX,maxX,minZ,maxZ} */
 {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD * 2 + 160, WORLD * 2 + 160),
-    new THREE.MeshStandardMaterial({ map: noiseTex("#7d7264", ["#6b6052", "#8d8172", "#5f7a4a", "#978a76"], 256, 90), roughness: 1 }));
+    new THREE.MeshStandardMaterial({ map: noiseTex("#A7A39B", ["#98938a", "#B8B2A6", "#526B43", "#C6B69D"], 256, 90), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true;
   scene.add(ground);
 
-  const asphaltTex = noiseTex("#35323e", ["#26242e", "#454250", "#55505e", "#1e1c24"], 256, 1);
-  asphaltTex.repeat.set(2, 60);
+  const asphaltTex = (() => {   /* asphalt: grain, patch, crack — 100-point spec */
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#343536"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 5200; i++) {
+      g.fillStyle = ["#2a2b2c", "#414243", "#4c4d4e", "#232425", "#565653"][(Math.random() * 5) | 0];
+      g.globalAlpha = 0.15 + Math.random() * 0.4;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1.6, 1.6);
+    }
+    g.globalAlpha = 0.5; g.fillStyle = "#2c2d2e";            /* patch */
+    g.fillRect(28, 150, 92, 64); g.fillRect(168, 36, 64, 48);
+    g.globalAlpha = 0.45; g.strokeStyle = "#1e1f20"; g.lineWidth = 1.1;   /* crack */
+    for (let k = 0; k < 5; k++) {
+      let x = Math.random() * 256, y = Math.random() * 256;
+      g.beginPath(); g.moveTo(x, y);
+      for (let j = 0; j < 7; j++) { x += (Math.random() - 0.5) * 44; y += Math.random() * 30; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  })();
+  asphaltTex.repeat.set(3, 110);
   const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.94 });
   window.__roadMat = roadMat;
-  const dashMat = new THREE.MeshBasicMaterial({ color: 0xf5eeda });
-  const walkTex = noiseTex("#9a9186", ["#857c70", "#aca294", "#776e62"], 128, 1);
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xE8E5DC });
+  const walkTex = noiseTex("#85827C", ["#74716b", "#96938c", "#67645f"], 128, 1);
   walkTex.repeat.set(1, 80);
   const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 1 });
   const dashTransforms = [];
-  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffc94d });
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xE8E5DC });
   for (const r of ROADS) {
     for (const vertical of [true, false]) {
       const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, WORLD * 2), roadMat);
@@ -458,12 +463,12 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     g.fillStyle = "rgba(25,18,28,0.85)"; g.fillRect(0, 468, 256, 44);   /* ground floor dukaan band */
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88,
-      emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.14 });
+      emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 });
   }
-  const facades = [   /* pastel Vice City rang */
-    facade("#f2a7c3", "#fff2c0"), facade("#a7d8f2", "#ffe9a8"), facade("#a8e6c3", "#fff0b8"),
-    facade("#d8b8f2", "#ffd98a"), facade("#f7dcb0", "#ffdf8a"), facade("#f2b8a7", "#fff2c0"),
-    facade("#b0e8e0", "#ffe9a8"), facade("#f7c3d8", "#fff0b8"),
+  const facades = [   /* grounded Indian sheher rang — style guide */
+    facade("#D8D1C4", "#ffe9b8"), facade("#C6B69D", "#ffe9b8"), facade("#A7A39B", "#ffe9b8"),
+    facade("#A96850", "#ffe9b8"), facade("#405D75", "#ffe9b8"), facade("#C6B69D", "#ffe9b8"),
+    facade("#D8D1C4", "#ffe9b8"), facade("#A96850", "#ffe9b8"),
   ];
   const roofMat = new THREE.MeshStandardMaterial({ map: noiseTex("#5c4450", ["#4a3642", "#6e5462"], 128, 4), roughness: 1 });
 
@@ -478,7 +483,7 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
       b.position.set(cx + ox, h / 2, cz + oz);
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
-      const rim = box(w + 0.5, 0.55, d + 0.5, 0xf5e6da, cx + ox, h + 0.2, cz + oz, 0.9);
+      const rim = box(w + 0.5, 0.55, d + 0.5, 0xcfc4b2, cx + ox, h + 0.2, cz + oz, 0.9);
       scene.add(rim);
       if (Math.random() < 0.45) {
         const tank = cyl(1.15, 1.15, 1.7, 0x22222c, cx + ox + (Math.random() - 0.5) * w * 0.5, h + 1.3, cz + oz + (Math.random() - 0.5) * d * 0.5, 12);
@@ -502,7 +507,7 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
   }
 
   /* trees + streetlights along roads */
-  const trunkM = mat(0x5c4028, 1), leafM = mat(0x2e7d46, 0.95), leaf2M = mat(0x43a35c, 0.95);
+  const trunkM = mat(0x5c4632, 1), leafM = mat(0x526B43, 0.95), leaf2M = mat(0x607a4e, 0.95);
   const treeSpots = [];
   for (let i = 0; i < 90; i++) {
     const r = ROADS[(Math.random() * ROADS.length) | 0];
@@ -511,6 +516,7 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     const along = -WORLD + Math.random() * WORLD * 2;
     const x = vertical ? r + side * (ROAD_W / 2 + 2.2) : along;
     const z = vertical ? along : r + side * (ROAD_W / 2 + 2.2);
+    if (Math.abs(x) < 14 && Math.abs(z) < 64) continue;   /* benchmark gali saaf rakho */
     if (colliders.some(c => x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2)) continue;
     treeSpots.push([x, z, 0.85 + Math.random() * 0.55, Math.random() < 0.5]);
   }
@@ -559,7 +565,7 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2;
     const m = new THREE.Mesh(new THREE.ConeGeometry(46 + Math.random() * 30, 34 + Math.random() * 30, 6),
-      mat(0x4a3260, 1));
+      mat(0x93a49c, 1));
     if (Math.cos(a) > 0.55) continue;   /* purab me samundar hai, pahad nahi */
     m.position.set(Math.cos(a) * (WORLD + 95), 8, Math.sin(a) * (WORLD + 95));
     scene.add(m);
@@ -595,7 +601,7 @@ const oceanWaves = [];
     scene.add(w); oceanWaves.push(w);
   }
   /* beach chhata + tauliya */
-  const umbColors = [0xff2ea6, 0x35c4ff, 0xffb347, 0x2ee6a8, 0xff6b6b];
+  const umbColors = [0xb8544c, 0x4a7a94, 0xc9a24a, 0x5a8a6a, 0xa86a54];
   for (let i = 0; i < 12; i++) {
     const x = WORLD + 8 + Math.random() * 16, z = -WORLD + 20 + Math.random() * (WORLD * 2 - 40);
     const pole = cyl(0.05, 0.05, 2.4, 0xf5f0e0, x, 1.2, z, 8);
@@ -608,7 +614,7 @@ const oceanWaves = [];
   for (let i = 0; i < 30; i++) {
     const z = -WORLD + 8 + i * ((WORLD * 2 - 16) / 29);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 4.5),
-      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff2ea6 : 0x35c4ff }));
+      new THREE.MeshBasicMaterial({ color: 0xd8cfb8 }));
     strip.position.set(WORLD - 6, 0.35, z);
     scene.add(strip);
   }
@@ -621,6 +627,7 @@ const oceanWaves = [];
     const along = -WORLD + Math.random() * WORLD * 2;
     const x = vertical ? r + side * (ROAD_W / 2 + 2.6) : along;
     const z = vertical ? along : r + side * (ROAD_W / 2 + 2.6);
+    if (Math.abs(x) < 14 && Math.abs(z) < 64) continue;   /* benchmark gali saaf rakho */
     if (colliders.some(c => x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2)) continue;
     palmSpots.push([x, z]);
   }
@@ -628,7 +635,7 @@ const oceanWaves = [];
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.24, 5.6, 8), mat(0x8a6a48, 1), palmSpots.length);
   const frondGeo = new THREE.ConeGeometry(0.34, 3.1, 5);
   frondGeo.translate(0, 1.55, 0); frondGeo.scale(1, 1, 0.22);
-  const fronds = new THREE.InstancedMesh(frondGeo, mat(0x1f9e5c, 0.9), palmSpots.length * 7);
+  const fronds = new THREE.InstancedMesh(frondGeo, mat(0x526B43, 0.9), palmSpots.length * 7);
   let fi = 0;
   palmSpots.forEach(([x, z], i) => {
     const tilt = 0.1 + Math.random() * 0.16, tiltDir = Math.random() * Math.PI * 2;
@@ -767,7 +774,7 @@ scene.add(player);
 const ownAuto = player;   /* apni auto, hamesha yahi rahegi */
 
 /* traffic cars */
-const TRAFFIC_COLORS = [0xff6ec7, 0x35c4ff, 0xf7dcb0, 0xa8e6c3, 0xffb347, 0xb98cff, 0xff6b6b, 0x2ee6c8, 0xf2f2f2];
+const TRAFFIC_COLORS = [0xE8E5DC, 0xA7A39B, 0x405D75, 0xA96850, 0x565653, 0x7a8a94, 0x8a4a42, 0xC6B69D, 0x2e343a];  /* asal gaadi rang, candy band */
 function makeCar() {
   const g = new THREE.Group();
   const color = TRAFFIC_COLORS[(Math.random() * TRAFFIC_COLORS.length) | 0];
@@ -829,12 +836,12 @@ for (let i = 0; i < 14; i++) {
 /* ================= hero: paidal character (original) ================= */
 function makeHero() {
   const g = new THREE.Group();
-  const shirt = 0xff5c8a, pants = 0xf5f0e6, skin = 0xc98a5c;
+  const shirt = 0x405D75, pants = 0x3a4149, skin = 0xc98a5c;
   const shirtTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128;
-    const g2 = c.getContext("2d"); g2.fillStyle = "#ff5c8a"; g2.fillRect(0, 0, 128, 128);
-    g2.fillStyle = "rgba(255,255,255,0.5)";
+    const g2 = c.getContext("2d"); g2.fillStyle = "#405D75"; g2.fillRect(0, 0, 128, 128);
+    g2.fillStyle = "rgba(255,255,255,0.16)";
     for (let i = 0; i < 128; i += 18) g2.fillRect(0, i, 128, 5);
-    g2.fillStyle = "rgba(120,20,60,0.35)"; g2.fillRect(60, 0, 7, 128);
+    g2.fillStyle = "rgba(16,48,56,0.4)"; g2.fillRect(60, 0, 7, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36),
     new THREE.MeshStandardMaterial({ map: shirtTex, roughness: 0.85 }));
@@ -862,7 +869,7 @@ function makeHero() {
     const legPivot = new THREE.Group(); legPivot.position.set(sx * 0.17, 0.82, 0);
     const leg = cyl(0.115, 0.09, 0.78, pants, 0, -0.4, 0, 8);
     const shoe = box(0.17, 0.1, 0.34, 0xf5f5f5, 0, -0.78, -0.06, 0.55);
-    const sole = box(0.18, 0.045, 0.36, 0xff2ea6, 0, -0.845, -0.06, 0.7);
+    const sole = box(0.18, 0.045, 0.36, 0x2c343a, 0, -0.845, -0.06, 0.7);
     legPivot.add(sole);
     legPivot.add(leg, shoe); g.add(legPivot);
     limbs[sx < 0 ? "armL" : "armR"] = armPivot;
@@ -885,6 +892,243 @@ const parkedCars = [];
     const car = makeCar();
     car.position.set(x, 0, z); car.rotation.y = h;
     parkedCars.push({ mesh: car, heading: h, name: "car" });
+  }
+}
+
+/* ================= BENCHMARK STREET: Indian bazaar gali (Visual Style Guide) =================
+   Ek hi gali benchmark hai — x=0 sadak, z -58..58, dono taraf dukaan.
+   Review pending hai, approved nahi. */
+{
+  const SHOPS = [
+    ["शर्मा किराना", "SHARMA KIRANA STORE", "#54402c", "#D8D1C4", "open"],
+    ["चाय पॉइंट", "CHAI POINT", "#3d2c22", "#C6B69D", "open"],
+    ["मोबाइल रिपेयर", "MOBILE REPAIR", "#2c3a4a", "#A7A39B", "open"],
+    ["राम मेडिकल", "RAM MEDICAL STORE", "#2e4a42", "#D8D1C4", "open"],
+    ["सब्ज़ी भंडार", "SABZI BHANDAR", "#3a4a2e", "#A96850", "open"],
+    ["हेयर सैलून", "HAIR SALOON", "#4a3436", "#D8D1C4", "shutter"],
+    ["मिठाई घर", "MITHAI GHAR", "#5a3a28", "#C6B69D", "open"],
+    ["जनरल स्टोर", "GENERAL STORE", "#3a4234", "#A7A39B", "open"],
+    ["ढाबा", "PUNJABI DHABA", "#5a3a28", "#C6B69D", "open"],
+    ["कपड़ा सेंटर", "KAPDA CENTRE", "#4a3a4e", "#D8D1C4", "open"],
+    ["इलेक्ट्रिक दुकान", "ELECTRIC DUKAAN", "#37424a", "#A96850", "shutter"],
+    ["पान भंडार", "PAAN BHANDAR", "#2e4038", "#D8D1C4", "open"],
+    ["बेकरी", "FRESH BAKERY", "#54402c", "#C6B69D", "open"],
+    ["साइकिल दुकान", "CYCLE DUKAAN", "#33424e", "#A7A39B", "open"],
+    ["फोटो स्टूडियो", "PHOTO STUDIO", "#3d3a34", "#C6B69D", "shutter"],
+    ["होटल", "HOTEL AARAM", "#4e3b2a", "#D8D1C4", "open"],
+  ];
+  function shopTexture(shop, floors, style = 0) {
+    const [hindi, eng, board, wall, kind] = shop;
+    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 3200; i++) {           /* diwaar ki banawat + halki gandagi */
+      g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(60,48,36,0.07)";
+      g.fillRect(Math.random() * 512, Math.random() * 512, 2.5, 2.5);
+    }
+    const groundH = 190, topH = 512 - groundH;
+    if (style === 1) { g.fillStyle = "rgba(84,72,58,0.55)"; g.fillRect(0, 0, 512, 16);   /* style B: cornice patti */
+      g.fillStyle = "rgba(84,72,58,0.35)"; g.fillRect(0, 16, 512, 6); }
+    for (let f = 0; f < floors; f++) {          /* upar ke floor: khidki, balcony, AC */
+      const fy = 18 + f * (topH / floors);
+      g.fillStyle = "rgba(70,58,44,0.35)"; g.fillRect(0, fy + topH / floors - 8, 512, 5);
+      for (let x = 42; x < 470; x += 118) {
+        g.fillStyle = "#4c4238"; g.fillRect(x - 4, fy, 66, 84);                 /* frame */
+        if (style === 1) { g.beginPath(); g.arc(x + 29, fy + 2, 33, Math.PI, 0); g.fill(); }  /* style B: mehrab-daar khidki */
+        const wg = g.createLinearGradient(x, fy, x + 58, fy + 76);
+        wg.addColorStop(0, "#7d94a6"); wg.addColorStop(0.55, "#46586a"); wg.addColorStop(1, "#2e3c4c");
+        g.fillStyle = wg; g.fillRect(x, fy + 4, 58, 76);
+        if (Math.random() < 0.45) { g.fillStyle = "rgba(232,224,208,0.85)"; g.fillRect(x + 3, fy + 6, 24, 72); } /* parda */
+        g.fillStyle = "rgba(30,28,26,0.9)"; g.fillRect(x + 27, fy + 4, 4, 76);
+        g.fillStyle = "rgba(52,46,40,0.9)"; g.fillRect(x - 12, fy + 84, 82, 7);  /* balcony slab */
+        g.strokeStyle = "rgba(52,46,40,0.75)"; g.lineWidth = 3;                 /* railing */
+        for (let rx = x - 10; rx < x + 68; rx += 13) { g.beginPath(); g.moveTo(rx, fy + 62); g.lineTo(rx, fy + 84); g.stroke(); }
+        if (Math.random() < 0.55) { g.fillStyle = "#c8ccd0"; g.fillRect(x + 38, fy + 88, 30, 20);  /* AC */
+          g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 41, fy + 93, 24, 3); g.fillRect(x + 41, fy + 99, 24, 3); }
+      }
+    }
+    const gy = 512 - groundH;
+    g.fillStyle = board; g.fillRect(0, gy, 512, 62);                             /* board patti */
+    g.fillStyle = "#f5eeda"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "700 34px system-ui, sans-serif"; g.fillText(hindi, 256, gy + 22);
+    g.font = "600 19px system-ui, sans-serif"; g.globalAlpha = 0.92; g.fillText(eng, 256, gy + 48); g.globalAlpha = 1;
+    if (kind === "shutter") {                                                    /* band shutter */
+      g.fillStyle = "#8d9299"; g.fillRect(36, gy + 70, 440, groundH - 74);
+      for (let y = gy + 78; y < 504; y += 13) { g.fillStyle = "rgba(40,44,50,0.55)"; g.fillRect(36, y, 440, 4);
+        g.fillStyle = "rgba(255,255,255,0.28)"; g.fillRect(36, y + 4, 440, 2); }
+      g.fillStyle = "#5c626a"; g.fillRect(226, 470, 60, 12);
+    } else {                                                                     /* khuli dukaan: andar shelf */
+      g.fillStyle = "#2c2620"; g.fillRect(30, gy + 70, 452, groundH - 74);
+      const shelfCols = ["#b8544c", "#c9a24a", "#5a8a6a", "#4a7a94", "#d8cfb8", "#a86a54"];
+      for (let row = 0; row < 3; row++) {
+        const sy = gy + 92 + row * 38;
+        g.fillStyle = "#6a563e"; g.fillRect(44, sy + 26, 424, 6);
+        for (let x = 50; x < 452; x += 26) {
+          g.fillStyle = shelfCols[(Math.random() * shelfCols.length) | 0];
+          g.fillRect(x, sy + 4 + Math.random() * 6, 17, 22 - Math.random() * 6);
+        }
+      }
+      g.fillStyle = "rgba(255,244,214,0.16)"; g.fillRect(30, gy + 70, 452, 26);  /* andar ki roshni */
+      g.fillStyle = "#7a6248"; g.fillRect(30, 486, 452, 22);                     /* counter */
+    }
+    g.fillStyle = "rgba(52,46,40,0.85)"; g.fillRect(0, 504, 512, 8);             /* kinara */
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+  }
+  const sideMat = new THREE.MeshStandardMaterial({
+    map: noiseTex("#C6B69D", ["#B4A286", "#D8D1C4", "#A7A39B"], 256, 2), roughness: 0.95 });
+  const awnCols = [0x7a4a3a, 0x3e5e54, 0x5e5648, 0x6a4a52];
+  let si = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++, si++) {
+      const z = -50.75 + i * 14.5, h = 8.5 + (si % 3) * 2.2, w = 13.6, depth = 6;
+      const x = side * (ROAD_W / 2 + 2.6 + depth / 2);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(depth, h, w), sideMat);
+      body.position.set(x, h / 2, z); body.castShadow = true; body.receiveShadow = true;
+      scene.add(body);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+        shopTexture(SHOPS[si % SHOPS.length], h > 11 ? 3 : 2, si % 2));
+      front.position.set(side * (ROAD_W / 2 + 2.55), h / 2, z);
+      front.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      front.receiveShadow = true;
+      scene.add(front);
+      const awn = box(1.7, 0.09, w * 0.82, awnCols[si % awnCols.length],
+        side * (ROAD_W / 2 + 1.8), 3.55, z, 0.9);                               /* chhajja */
+      awn.rotation.z = side * 0.32;
+      scene.add(awn);
+      const tank = cyl(0.85, 0.85, 1.3, 0x2e343a, x + side * 1.2, h + 0.75, z - 3.4, 12); /* paani tanki */
+      scene.add(tank);
+      colliders.push({ minX: Math.min(x - depth / 2, x + depth / 2), maxX: Math.max(x - depth / 2, x + depth / 2),
+        minZ: z - w / 2, maxZ: z + w / 2 });
+    }
+    /* uncha footpath + naali kinara */
+    const walk = box(2.6, 0.16, 118, 0x85827C, side * (ROAD_W / 2 + 1.3), 0.08, 0, 1);
+    walk.castShadow = false; scene.add(walk);
+    const drain = box(0.5, 0.05, 118, 0x4c4a46, side * (ROAD_W / 2 - 0.15), 0.045, 0, 1);
+    drain.castShadow = false; scene.add(drain);
+  }
+  /* divider (beech me gap, gaadi ghum sake) + kaala-peela patti */
+  const divMat = new THREE.MeshStandardMaterial({ color: 0xA7A39B, roughness: 0.95 });
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xE6AD42 });
+  for (const [z0, len] of [[-44, 26], [-8, 20], [26, 30]]) {
+    const div = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, len), divMat);
+    div.position.set(0, 0.21, z0 + len / 2); div.castShadow = true; div.receiveShadow = true;
+    scene.add(div);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.12, len), stripeMat);
+    stripe.position.set(0, 0.34, z0 + len / 2); scene.add(stripe);
+    colliders.push({ minX: -0.45, maxX: 0.45, minZ: z0, maxZ: z0 + len });
+  }
+  /* zebra crossing + speed breaker */
+  {
+    const zebraMat = new THREE.MeshBasicMaterial({ color: 0xE8E5DC });
+    const zebra = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 3.4), zebraMat, 11);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    for (let i = 0; i < 11; i++) {
+      m4.compose(new THREE.Vector3(-6.5 + i * 1.3, 0.04, 13), q, new THREE.Vector3(1, 1, 1));
+      zebra.setMatrixAt(i, m4);
+    }
+    scene.add(zebra);
+    for (const bz of [-20, 42]) {
+      const bump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, ROAD_W - 1.4, 12, 1, false, 0, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0x3c3a38, roughness: 0.95 }));
+      bump.rotation.z = Math.PI / 2; bump.rotation.y = Math.PI / 2;
+      bump.position.set(0, 0.02, bz); bump.scale.y = 1; bump.receiveShadow = true;
+      scene.add(bump);
+      for (let i = 0; i < 6; i++) {
+        const paint = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.55),
+          new THREE.MeshBasicMaterial({ color: 0xE8E5DC }));
+        paint.rotation.x = -Math.PI / 2; paint.position.set(-5.5 + i * 2.2, 0.3, bz);
+        scene.add(paint);
+      }
+    }
+  }
+  { /* manhole dhakkan sadak par */
+    const mh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.55, 20),
+      new THREE.MeshStandardMaterial({ color: 0x565653, roughness: 0.7, metalness: 0.4 }), 8);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    for (let i = 0; i < 8; i++) {
+      m4.compose(new THREE.Vector3(i % 2 ? 4.6 : -4.6, 0.045, -48 + i * 13.5), q, new THREE.Vector3(1, 1, 1));
+      mh.setMatrixAt(i, m4);
+    }
+    mh.receiveShadow = true; scene.add(mh);
+  }
+  /* street furniture — sab instanced, draw call kam */
+  const dummy = new THREE.Object3D();
+  function instanced(geo, material, spots, place) {
+    const im = new THREE.InstancedMesh(geo, material, spots.length);
+    spots.forEach((sp, i) => { place(sp, i); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
+    im.castShadow = true; im.receiveShadow = true; scene.add(im); return im;
+  }
+  const binSpots = [], benchSpots = [], poleSpots = [], treeSpots2 = [];
+  for (let z = -52; z <= 52; z += 13) {
+    binSpots.push([-(ROAD_W / 2 + 1.9), z + 3], [ROAD_W / 2 + 1.9, z - 3]);
+    poleSpots.push([-(ROAD_W / 2 + 2.1), z], [ROAD_W / 2 + 2.1, z + 6.5]);
+    if (z % 26 === 0) { benchSpots.push([-(ROAD_W / 2 + 1.8), z + 6]); treeSpots2.push([ROAD_W / 2 + 1.9, z - 6]); }
+  }
+  instanced(new THREE.CylinderGeometry(0.3, 0.26, 0.75, 10), mat(0x3e5e54, 0.8), binSpots,
+    ([x, z]) => dummy.position.set(x, 0.53, z));
+  instanced(new THREE.BoxGeometry(0.55, 0.09, 1.9), mat(0x6a563e, 0.9), benchSpots,
+    ([x, z]) => dummy.position.set(x, 0.62, z));
+  instanced(new THREE.BoxGeometry(0.5, 0.5, 0.12), mat(0x4c4a46, 0.9),
+    benchSpots.flatMap(([x, z]) => [[x, z - 0.75], [x, z + 0.75]]),
+    ([x, z]) => dummy.position.set(x, 0.4, z));
+  instanced(new THREE.CylinderGeometry(0.09, 0.12, 7.4, 8), mat(0x5c564c, 0.9), poleSpots,
+    ([x, z]) => dummy.position.set(x, 3.7, z));
+  instanced(new THREE.BoxGeometry(1.7, 0.09, 0.09), mat(0x5c564c, 0.9), poleSpots,
+    ([x, z]) => dummy.position.set(x, 6.9, z));
+  /* taar: khambe se khambe tak latke hue */
+  {
+    const pts = [];
+    for (const side of [-1, 1]) {
+      const xs = side * (ROAD_W / 2 + 2.1);
+      for (let z = -52; z < 52; z += 13) {
+        for (const off of [-0.7, 0, 0.7]) {
+          let px = xs + off, py = 6.9, pz = side < 0 ? z : z + 6.5;
+          for (let k = 1; k <= 6; k++) {
+            const t = k / 6, nz = pz + 13 / 6;
+            const ny = 6.9 - Math.sin(t * Math.PI) * 0.55;
+            pts.push(px, py, pz + (k - 1) * 13 / 6, px, ny, nz);
+            py = ny;
+          }
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: 0.75 })));
+  }
+  instanced(new THREE.CylinderGeometry(0.14, 0.2, 2.2, 8), mat(0x5c4632, 1), treeSpots2,
+    ([x, z]) => dummy.position.set(x, 1.25, z));
+  instanced(new THREE.SphereGeometry(1.5, 12, 10), mat(0x526B43, 0.95), treeSpots2,
+    ([x, z]) => { dummy.position.set(x, 3.4, z); dummy.scale.set(1, 0.9, 1); });
+  dummy.scale.set(1, 1, 1);
+  /* parked bike — instanced hisse */
+  const bikeSpots = [];
+  for (let i = 0; i < 9; i++) {
+    const side = i % 2 ? 1 : -1;
+    bikeSpots.push([side * (ROAD_W / 2 + 1.55), -46 + i * 11.5, side]);
+  }
+  const bikeCols = [0x8a2e2e, 0x2e4a6e, 0x3a3f45, 0x6e6e6e];
+  bikeSpots.forEach(([x, z, side], i) => {
+    const b = new THREE.Group();
+    const bodyB = box(0.34, 0.42, 1.15, bikeCols[i % 4], 0, 0.62, 0, 0.45);
+    const seat = box(0.3, 0.12, 0.62, 0x22242a, 0, 0.9, 0.22, 0.8);
+    const tankB = box(0.36, 0.3, 0.5, bikeCols[i % 4], 0, 0.82, -0.28, 0.35);
+    b.add(bodyB, seat, tankB);
+    for (const wz of [-0.62, 0.62]) {
+      const wheel = cyl(0.31, 0.31, 0.09, 0x1a1c20, 0, 0.31, wz, 14);
+      wheel.rotation.z = Math.PI / 2; b.add(wheel);
+    }
+    const handle = box(0.52, 0.06, 0.06, 0x8d9299, 0, 1.06, -0.52, 0.4);
+    b.add(handle);
+    b.position.set(x, 0.16, z); b.rotation.y = side * 0.12; b.rotation.z = side * 0.07;
+    scene.add(b);
+  });
+  /* khade auto bazaar kinare (parked, baith sakte ho) */
+  for (const [x, z, h] of [[-(ROAD_W / 2 - 1.6), -34, 0], [ROAD_W / 2 - 1.6, 34, Math.PI]]) {
+    const auto = makeAuto();
+    auto.position.set(x, 0, z); auto.rotation.y = h;
+    parkedCars.push({ mesh: auto, heading: h, name: "auto" });
   }
 }
 
@@ -945,30 +1189,11 @@ const coins = [];
   }
 }
 
-/* delivery beacon */
-const beacon = new THREE.Group();
-{
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 42, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x35c4ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-  pillar.position.y = 21;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.16, 10, 36),
-    new THREE.MeshBasicMaterial({ color: 0x7df9ff }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.25;
-  const samosaMark = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.4, 4),
-    new THREE.MeshStandardMaterial({ color: 0xf5b74d, emissive: 0x7a4400, emissiveIntensity: 0.7, roughness: 0.5 }));
-  samosaMark.rotation.y = Math.PI / 4; samosaMark.position.y = 3.4;
-  beacon.add(pillar, ring, samosaMark);
-  beacon.userData.mark = samosaMark;
-  beacon.userData.ring = ring;
-}
-scene.add(beacon);
-
-
 /* ================= Agent NPC (Phase 0: voice + chat) ================= */
 function nameplate(text, color) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 128;
   const g = c.getContext("2d");
-  g.fillStyle = "rgba(10,6,20,0.78)";
+  g.fillStyle = "rgba(32,35,38,0.82)";
   g.beginPath(); g.roundRect(56, 18, 400, 92, 46); g.fill();
   g.strokeStyle = color; g.lineWidth = 7; g.stroke();
   g.fillStyle = "#ffffff"; g.font = "900 52px system-ui, sans-serif";
@@ -976,7 +1201,7 @@ function nameplate(text, color) {
   g.fillText(text, 256, 66);
   const tex = new THREE.CanvasTexture(c);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  sp.scale.set(7.2, 1.8, 1); sp.position.y = 3.6;
+  sp.scale.set(3.6, 0.9, 1); sp.position.y = 3.1;
   return sp;
 }
 function makeAgentFigure(bodyColor, headColor, capColor) {
@@ -1008,20 +1233,20 @@ function makeAgentFigure(bodyColor, headColor, capColor) {
 const AGENTS = [
   { id:"manager", name:"Chauraaha Bhaiya", role:"MOHALLA BOSS • CHAURAHA", x:11, z:11,
     body:0x1f3a93, head:0xf2c79b, cap:0xffb020, pitch:0.9, rate:1.0,
-    greet:"Ruko ruko! Main Chauraaha Bhaiya, is mohalle ka boss. Delivery ka kaam chahiye to bolo, mission deta hu. Score ka hisaab bhi mere paas hai.",
-    chips:["Mission do","Paisa kaise kamau?","Sheher me kya hai?","Bye"] },
+    greet:"Ruko ruko! Main Chauraaha Bhaiya, is mohalle ka boss. Sheher ghumo, gaadi chalao — kuch poochhna ho to bolo.",
+    chips:["Sheher me kya hai?","Paisa kaise kamau?","Sheher me kya hai?","Bye"] },
   { id:"assistant", name:"Auto Haathi", role:"CAPITAL WALA • BANK", x:88, z:-72,
     body:0x0e5c3f, head:0xf2c79b, cap:0x2ee6a8, pitch:1.05, rate:1.12,
     greet:"Auto Haathi, Capital wala. Paisa badhana hai to hisaab samjho — delivery tez, sikke saath me, wanted bilkul nahi. Bolo, kya plan hai?",
-    chips:["Paisa badhao","Investment tip do","Mission do","Bye"] },
+    chips:["Paisa badhao","Investment tip do","Sheher me kya hai?","Bye"] },
   { id:"astro", name:"Jalebi Jinn", role:"KAHANI WALA • PURANI HAVELI", x:-150, z:88,
     body:0x5b2a86, head:0xe8b48a, cap:0xb98cff, pitch:0.72, rate:0.92,
     greet:"Jalebi Jinn. Is mohalle ki har gali ka itihaas mujhe pata hai. Khazane ka clue chahiye to poochho, kahani bhi suna dunga.",
-    chips:["Khazana kahan hai?","Kahani sunao","Mission do","Bye"] },
+    chips:["Khazana kahan hai?","Kahani sunao","Sheher me kya hai?","Bye"] },
   { id:"scary", name:"Kala Bhoot", role:"ANDHERI GALI KA SHIKARI", x:-88, z:-150,
     body:0x1a1a22, head:0xd8d3c3, cap:0xff2e4d, pitch:0.5, rate:0.82,
     greet:"...Kala Bhoot. Andheri gali me akele aa gaye? Race ka challenge hai — himmat hai to bolo. Haar gaye to bhoot peeche padega.",
-    chips:["Race challenge","Dar nahi lagta","Mission do","Bye"] },
+    chips:["Race challenge","Dar nahi lagta","Sheher me kya hai?","Bye"] },
 ];
 for (const a of AGENTS) {
   a.mesh = makeAgentFigure(a.body, a.head, a.cap);
@@ -1056,26 +1281,19 @@ function agentReply(agent, raw) {
     return { text: agent.id === "scary" ? "Jaao... par andheri gali yaad rakhegi tumhe." :
       "Theek hai, phir milenge. Sheher me dhyaan se chalana!", close: true };
   }
-  if (has("mission", "kaam", "delivery", "order")) {
-    newMission(); state.time += 15;
-    return { text: "Mission mil gaya! Neeli roshni ki taraf bhaago, 15 second extra bhi diye hain. Der ki to paisa kam milega.", action: "mission" };
-  }
-  if (has("race", "challenge", "daud")) {
-    state.time += 20;
-    return { text: agent.id === "scary" ?
-      "Challenge qabool! 20 second extra diye hain. Neeli roshni tak sabse tez pahuncho, warna bhoot jeetega!" :
-      "Race shuru! 20 second extra mile hain, neeli roshni tak bhaago!", action: "race" };
+  if (has("mission", "kaam", "delivery", "order", "race", "challenge")) {
+    return { text: "Ab koi mission ya timer nahi hai — sheher free-roam hai. Paidal ghumo, gaadi chalao, sikke uthao, logo se baat karo." };
   }
   if (has("paisa", "investment", "kamau", "kama", "rich", "ameer")) {
     if (agent.id === "assistant") {
       state.money += 100;
-      return { text: "Capital tip: pehle delivery, phir sikke, wanted se bacho. Ye lo 100 rupay ka shagun — ab isse badha kar dikhao!", action: "money" };
+      return { text: "Capital tip: sikke uthao, wanted se bacho. Ye lo 100 rupay ka shagun — ab isse badha kar dikhao!", action: "money" };
     }
-    return { text: "Paisa delivery aur sikkon se aata hai. Bank ke paas Auto Haathi khada hai, usse hisaab seekho." };
+    return { text: "Paisa sikkon se aata hai. Bank ke paas Auto Haathi khada hai, usse hisaab seekho." };
   }
   if (has("khazana", "clue", "chhupa", "treasure")) {
     state.money += 50;
-    return { text: "Clue suno: chauraahon par sikke chamakte hain, aur neeli roshni hamesha paisa deti hai. Ye 50 rupay meri taraf se, kahani ka inaam.", action: "money" };
+    return { text: "Clue suno: chauraahon aur bazaar gali me sikke chamakte hain. Ye 50 rupay meri taraf se, kahani ka inaam.", action: "money" };
   }
   if (has("kahani", "history", "itihaas", "purana")) {
     return { text: "Ye mohalla kabhi Chauraaha Bhaiya ka adda tha. Har gali me ek dukaan, har chaurahe par ek kahani. Aaj bhi raat ko andheri gali me kuch hilta hai..." };
@@ -1092,8 +1310,8 @@ function agentReply(agent, raw) {
     return { text: agent.greet };
   }
   const fallbacks = {
-    manager: "Samajh gaya. Par sheher me waqt paisa hai — mission lo aur bhaago, phir baat karenge.",
-    assistant: "Hisaab me ye baat nahi baithi. Mission ya paisa, ek chuno, plan banata hu.",
+    manager: "Samajh gaya. Sheher ghumo, phir aakar baat karenge.",
+    assistant: "Hisaab me ye baat nahi baithi. Paisa ya plan, ek chuno.",
     astro: "Hmm, ye baat itihaas me nahi mili. Khazana ya kahani, bolo to sunau.",
     scary: "...Andheri gali sab sunti hai. Race ka bolo, warna jaao."
   };
@@ -1154,7 +1372,7 @@ document.getElementById("chat-mic").onclick = () => {
 };
 document.getElementById("btn-voice").onclick = () => {
   voiceOn = !voiceOn;
-  document.getElementById("btn-voice").textContent = voiceOn ? "🔊" : "🔇";
+  document.getElementById("btn-voice").textContent = voiceOn ? "SOUND" : "MUTE";
   if (!voiceOn) { try { speechSynthesis.cancel(); } catch (e) {} }
   popup(voiceOn ? "🔊 NPC awaaz ON" : "🔇 NPC awaaz BAND", "#ffd76e");
 };
@@ -1198,52 +1416,14 @@ function noiseBurst(dur, vol, freq) {
 /* ================= state ================= */
 const $ = id => document.getElementById(id);
 const state = {
-  mode: "menu", heading: 0, speed: 0, money: 0, deliveries: 0, coinCount: 0,
-  onFoot: true, heroHeading: 0, heroSpeed: 0, walkPhase: 0, missionType: "package",
-  time: 90, wanted: 0, nitro: 1, wantedCool: 0, shake: 0, elapsed: 0,
-  mission: new THREE.Vector3(24, 0, 8), missionName: "Package uthao",
+  mode: "menu", heading: 0, speed: 0, money: 0, coinCount: 0,
+  onFoot: true, heroHeading: 0, heroSpeed: 0, walkPhase: 0,
+  wanted: 0, nitro: 1, wantedCool: 0, shake: 0, elapsed: 0,
   best: +(localStorage.getItem("brainrot-openworld-best") || 0),
 };
 /* active position: paidal ho to hero, gaadi me ho to vehicle */
 const pp = () => state.onFoot ? hero.position : player.position;
 const activeHeading = () => state.onFoot ? state.heroHeading : state.heading;
-const MISSION_SPOTS = [];
-for (const x of ROADS) for (const z of ROADS) MISSION_SPOTS.push([x, z]);
-const MISSION_NAMES = ["Dhaba par samosa", "Chai dukaan delivery", "Hotel me nashta", "Cinema ke bahar order",
-  "Bank ke paas parcel", "Garage wala bhaiya", "Kirana dukaan samaan", "Mobile shop delivery"];
-function newMission(forceType) {
-  const types = ["package", "delivery", "npc", "delivery", "package"];
-  state.missionType = forceType || types[(Math.random() * types.length) | 0];
-  const here = pp();
-  if (state.missionType === "npc") {
-    const a = AGENTS[(Math.random() * AGENTS.length) | 0];
-    state.mission.set(a.x + 3, 0, a.z + 3);
-    state.missionName = a.name + " se milo (paidal)";
-    $("mission-title").textContent = "🚶 PAIDAL MISSION";
-  } else if (state.missionType === "package") {
-    let spot, tries = 0;
-    do {
-      spot = MISSION_SPOTS[(Math.random() * MISSION_SPOTS.length) | 0]; tries++;
-    } while ((Math.hypot(spot[0] - here.x, spot[1] - here.z) < 32 ||
-              Math.hypot(spot[0] - here.x, spot[1] - here.z) > 95) && tries < 40);
-    state.mission.set(spot[0] + (Math.random() - 0.5) * 6, 0, spot[1] + (Math.random() - 0.5) * 6);
-    state.missionName = "Package uthao (paidal)";
-    $("mission-title").textContent = "📦 PAIDAL MISSION";
-  } else {
-    let spot;
-    do {
-      spot = MISSION_SPOTS[(Math.random() * MISSION_SPOTS.length) | 0];
-    } while (Math.hypot(spot[0] - here.x, spot[1] - here.z) < 85);
-    state.mission.set(spot[0] + (Math.random() - 0.5) * 6, 0, spot[1] + (Math.random() - 0.5) * 6);
-    state.missionName = MISSION_NAMES[(Math.random() * MISSION_NAMES.length) | 0] + " (gaadi)";
-    $("mission-title").textContent = "🛵 GAADI DELIVERY";
-  }
-  beacon.position.copy(state.mission);
-  const col = state.missionType === "delivery" ? 0x35c4ff : 0xff9d2e;
-  beacon.children[0].material.color.setHex(col);
-  beacon.userData.ring.material.color.setHex(col);
-  $("mission-name").textContent = state.missionName;
-}
 function popup(text, color = "#ffe082") {
   const p = $("popup");
   p.textContent = text; p.style.color = color;
@@ -1257,11 +1437,10 @@ function resetGame() {
   state.onFoot = true; state.heroHeading = 0; state.heroSpeed = 0;
   if (typeof cam !== 'undefined') { cam.heading = 0; cam.pitch = 0.32; cam.dragId = null; }
   state.heading = 0; state.speed = 0; state.money = 0;
-  state.deliveries = 0; state.coinCount = 0; state.time = 90;
+  state.coinCount = 0;
   state.wanted = 0; state.wantedCool = 0; state.shake = 0;
   for (const p of police) { p.active = false; p.mesh.visible = false; p.speed = 0; }
   for (const c of coins) c.visible = true;
-  newMission("package");
   updateModeUI();
 }
 function startGame() {
@@ -1278,7 +1457,7 @@ function startGame() {
   state.mode = "playing";
   $("start-screen").classList.add("hidden");
   $("over-screen").classList.add("hidden");
-  popup("🌴 PAIDAL GHUMO, GAADI CHURAO!", "#a5ffb0");
+  popup("Paidal ghumo, gaadi chalao", "#F2F0E9");
   beep(660, 0.13); setTimeout(() => beep(990, 0.2), 140);
 }
 function endGame(busted) {
@@ -1289,13 +1468,10 @@ function endGame(busted) {
     state.best = state.money;
     localStorage.setItem("brainrot-openworld-best", String(state.best));
   }
-  $("over-title").textContent = busted ? "🚓 PAKDE GAYE!" : "⏰ TIME KHATM";
-  $("over-line").textContent = busted ? "Police ne dhar liya, bhaiya!" :
-    state.money >= 1500 ? "🔥 City ka raja ban gaya!" :
-    state.money >= 800 ? "😎 Kya delivery speed thi!" : "🏆 Mohalla Royale ka din khatm!";
+  $("over-title").textContent = "PAKDE GAYE";
+  $("over-line").textContent = "Police ne dhar liya. Phir se sheher me ghuso.";
   $("final-money").textContent = state.money;
   $("final-best").textContent = state.best;
-  $("final-del").textContent = state.deliveries;
   $("final-coin").textContent = state.coinCount;
   setTimeout(() => $("over-screen").classList.remove("hidden"), 600);
 }
@@ -1304,7 +1480,7 @@ function addWanted(n, why) {
   state.wanted = Math.min(5, state.wanted + n);
   state.wantedCool = 0;
   if (state.wanted > before) {
-    popup(`⭐ WANTED ${state.wanted} — ${why}`, "#ff9d9d");
+    popup(`WANTED ${state.wanted} — ${why}`, "#F0B9B9");
     beep(1046, 0.12); setTimeout(() => beep(784, 0.16), 120);
   }
   police.forEach((p, i) => {
@@ -1332,8 +1508,8 @@ function nearestVehicle() {
   return best;
 }
 function updateModeUI() {
-  $("mode-chip").textContent = state.onFoot ? "🚶 PAIDAL" : "🚗 GAADI ME";
-  $("btn-gas").textContent = state.onFoot ? "DAUD 🏃" : "GAS ⬆";
+  $("mode-chip").textContent = state.onFoot ? "PAIDAL" : "GAADI ME";
+  $("btn-gas").textContent = state.onFoot ? "DAUD" : "GAS";
   $("btn-brake").style.display = state.onFoot ? "none" : "block";
   $("btn-nitro").style.display = state.onFoot ? "none" : "block";
   $("btn-horn").style.display = state.onFoot ? "none" : "block";
@@ -1342,17 +1518,17 @@ function toggleVehicle() {
   if (state.mode !== "playing") return;
   if (state.onFoot) {
     const v = nearestVehicle();
-    if (!v) { popup("🚗 Pehle kisi gaadi ke paas jao", "#ffd76e"); return; }
+    if (!v) { popup("Pehle kisi gaadi ke paas jao", "#F2F0E9"); return; }
     player = v.mesh;
     state.heading = v.mesh.rotation.y;
     state.speed = 0;
     state.onFoot = false;
     hero.visible = false;
     driver.visible = player === ownAuto;
-    popup(v.name === "auto" ? "🛺 Apni auto mil gayi!" : "🚗 Gaadi mil gayi, bhagao!", "#a5ffb0");
+    popup(v.name === "auto" ? "Apni auto mil gayi" : "Gaadi mil gayi", "#F2F0E9");
     beep(520, 0.1); setTimeout(() => beep(780, 0.12), 90);
   } else {
-    if (Math.abs(state.speed) > 8) { popup("⚠️ Pehle gaadi roko, phir utro", "#ff9d9d"); return; }
+    if (Math.abs(state.speed) > 8) { popup("Pehle gaadi roko, phir utro", "#F0B9B9"); return; }
     const f = fwd(state.heading);
     hero.position.set(player.position.x - f.y * 2.2, 0, player.position.z + f.x * 2.2);
     collideBuildings(hero.position, 0.55);
@@ -1361,7 +1537,7 @@ function toggleVehicle() {
     state.onFoot = true;
     hero.visible = true;
     if (engineGain) engineGain.gain.value = 0;
-    popup("🚶 Paidal mode", "#ffd76e");
+    popup("Paidal mode", "#F2F0E9");
     beep(780, 0.1); setTimeout(() => beep(520, 0.12), 90);
   }
   cam.heading = activeHeading();
@@ -1495,8 +1671,8 @@ window.__mr = { state, keys, joy, cam, heroPos: () => ({ x: hero.position.x, z: 
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-share").addEventListener("click", () => {
-  const text = `🏆 Mohalla Royale me maine ₹${state.money} kamaye! ` +
-    `${state.deliveries} delivery, ${state.coinCount} sikke 🛺 Mohalla Royale me mujhe hara sakte ho?`;
+  const text = `Mohalla Royale me maine ₹${state.money} kamaye! ` +
+    `${state.coinCount} sikke. Mohalla Royale me mujhe hara sakte ho?`;
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
 });
 
@@ -1538,8 +1714,6 @@ function drawMinimap() {
   }
   mm.fillStyle = "#ffd54f";
   for (const c of coins) if (c.visible) { mm.beginPath(); mm.arc(px(c.position.x), pz(c.position.z), 2.4, 0, 7); mm.fill(); }
-  mm.fillStyle = "#35c4ff";
-  mm.beginPath(); mm.arc(px(state.mission.x), pz(state.mission.z), 7, 0, 7); mm.fill();
   for (const a of AGENTS) {
     mm.fillStyle = "#" + a.cap.toString(16).padStart(6, "0");
     mm.beginPath(); mm.arc(px(a.x), pz(a.z), 6, 0, 7); mm.fill();
@@ -1592,7 +1766,7 @@ function spawnDust(x, y, z, spread, tint) {
 
 
 /* ===== Phase 9 neev: din-raat cycle + mausam (baarish) ===== */
-const envState = { phase: 0.32, night: 0, raining: false, rainTimer: 55 };
+const envState = { phase: 0.16, night: 0, raining: false, rainTimer: 55 };
 let rainPoints = null, rainVel = null;
 {
   const N = 700, pos = new Float32Array(N * 3);
@@ -1612,20 +1786,20 @@ let rainPoints = null, rainVel = null;
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 function updateEnvironment(dt) {
   /* 300 second ka poora din-raat chakkar, shuruaat sunset se */
-  envState.phase = (0.32 + state.elapsed / 300) % 1;
+  envState.phase = (0.16 + state.elapsed / 420) % 1;
   const ang = envState.phase * Math.PI * 2;
   const elev = Math.sin(ang);              /* 1 = dopahar, -1 = aadhi raat */
   const day = THREE.MathUtils.clamp(elev * 1.6 + 0.35, 0, 1);
   envState.night = 1 - day;
   sun.intensity = 0.25 + day * 3.1;
-  _c1.setHex(0xff8a4d); _c2.setHex(0xfff0d8);
+  _c1.setHex(0xffc38a); _c2.setHex(0xfff4e2);
   sun.color.copy(_c1).lerp(_c2, THREE.MathUtils.clamp(elev, 0, 1));
   hemi.intensity = 0.5 + day * 0.75;
-  _c1.setHex(0x2a2a52); _c2.setHex(0xe8a58e);
+  _c1.setHex(0x1e2a38); _c2.setHex(0xc4d2d8);
   scene.fog.color.copy(_c1).lerp(_c2, day);
   if (window.__skyMat) window.__skyMat.color.setScalar(0.32 + day * 0.68);
   if (window.__lampGlowMat) window.__lampGlowMat.opacity = 0.14 + envState.night * 0.5;
-  renderer.toneMappingExposure = 1.02 + day * 0.18;
+  renderer.toneMappingExposure = 1.04 + day * 0.14;
   /* mausam: kabhi-kabhi halki baarish, sadak geeli chamakti hai */
   envState.rainTimer -= dt;
   if (envState.rainTimer <= 0) {
@@ -1653,7 +1827,6 @@ const clock = new THREE.Clock();
 let fpsTime = 0, fpsCount = 0, qualityDropped = false, mmTimer = 0, fpsRealT0 = performance.now();
 ownAuto.position.set(3.4, 0, 26);
 hero.position.set(0.4, 0, 26); hero.visible = true;
-beacon.position.copy(state.mission);
 updateModeUI();
 
 function animate() {
@@ -1702,8 +1875,6 @@ function animate() {
   }
 
   if (playing) {
-    state.time -= dt;
-    if (state.time <= 0) { state.time = 0; endGame(false); }
 
     if (state.onFoot) {
       /* ===== paidal: joystick/WASD, camera ki disha ke hisaab se ===== */
@@ -1766,25 +1937,6 @@ function animate() {
     }
 
     }
-    /* mission complete */
-    const mDist = Math.hypot(state.mission.x - pp().x, state.mission.z - pp().z);
-    const modeOk = state.missionType === "delivery" ? !state.onFoot : state.onFoot;
-    if (mDist < 4.2 && !modeOk && !state.modeHintCool) {
-      state.modeHintCool = 4;
-      popup(state.missionType === "delivery" ? "🛵 Ye mission gaadi se hoga!" : "🚶 Ye mission paidal hoga, gaadi se utro!", "#ffd76e");
-    }
-    state.modeHintCool = Math.max(0, (state.modeHintCool || 0) - dt);
-    if (mDist < 4.2 && modeOk) {
-      state.deliveries++;
-      const reward = state.missionType === "delivery" ? 200 + Math.floor(Math.random() * 3) * 50 : 120;
-      state.money += reward;
-      state.time += 16;
-      popup(state.missionType === "package" ? `📦 PACKAGE MILA! +₹${reward}  ⏰+16s` :
-            state.missionType === "npc" ? `🤝 MULAKAAT HO GAYI! +₹${reward}  ⏰+16s` :
-            `🥟 DELIVERY! +₹${reward}  ⏰+16s`, "#a5ffb0");
-      beep(784, 0.11); setTimeout(() => beep(1046, 0.11), 100); setTimeout(() => beep(1318, 0.18), 200);
-      newMission();
-    }
     /* coins */
     for (const c of coins) {
       if (!c.visible) continue;
@@ -1801,7 +1953,7 @@ function animate() {
         state.wantedCool += dt;
         if (state.wantedCool > 9) {
           state.wanted--; state.wantedCool = 0;
-          popup("😌 Police peeche chhoot gayi", "#a5ffb0");
+          popup("Police peeche chhoot gayi", "#F2F0E9");
           police.forEach((p, i) => { if (state.wanted <= i) { p.active = false; p.mesh.visible = false; } });
         }
       } else state.wantedCool = 0;
@@ -1937,10 +2089,7 @@ function animate() {
     w.position.x = WORLD + 40 + (w.userData.phase * 13) - ((state.elapsed * 2.2 + w.userData.phase * 7) % 13);
     w.material.opacity = 0.3 + Math.sin(state.elapsed * 1.6 + w.userData.phase) * 0.18;
   }
-  /* beacon + coins anim */
-  beacon.userData.mark.rotation.y += dt * 2.4;
-  beacon.userData.mark.position.y = 3.4 + Math.sin(state.elapsed * 3) * 0.35;
-  beacon.userData.ring.scale.setScalar(1 + Math.sin(state.elapsed * 4) * 0.08);
+  /* coins anim */
   for (const c of coins) if (c.visible) c.rotation.z += dt * 3;
 
   /* camera: drag se orbit, chhodne par dheere peeche */
@@ -1984,10 +2133,8 @@ function animate() {
 
   /* HUD */
   $("hud-money").textContent = state.money;
-  $("hud-time").textContent = Math.ceil(state.time);
-  $("hud-time").style.color = state.time < 15 && playing ? "#ff8a80" : "#fff";
   $("wanted").textContent = "★".repeat(state.wanted) + "☆".repeat(5 - state.wanted);
-  $("wanted").style.color = state.wanted ? "#ffd54f" : "rgba(255,255,255,.45)";
+  $("wanted").style.color = state.wanted ? "#D65353" : "rgba(242,240,233,.45)";
   
   /* Agent NPC: hilna, player ki taraf dekhna, Talk button */
   {
@@ -2002,7 +2149,7 @@ function animate() {
     const tb = document.getElementById("btn-talk");
     if (best && !chatAgent && state.mode === "playing") {
       tb.style.display = "block";
-      tb.textContent = "💬 " + best.name + " se BAAT KARO";
+      tb.textContent = best.name + " se BAAT KARO";
     } else {
       tb.style.display = "none";
     }
@@ -2011,21 +2158,15 @@ function animate() {
       if (d > 26) closeChat();
     }
   }
-  const mdx = state.mission.x - pp().x, mdz = state.mission.z - pp().z;
-  $("mission-dist").textContent = Math.round(Math.hypot(mdx, mdz)) + " m  •  " +
-    (state.onFoot ? Math.round(Math.abs(state.heroSpeed) * 3.6) + " km/h 🚶" : Math.round(Math.abs(state.speed) * 3.6) + " km/h 🚗");
   /* enter/exit button kab dikhe */
   {
     const eb = $("btn-enter");
     if (playing && state.onFoot && nearestVehicle()) {
-      eb.style.display = "block"; eb.textContent = "🚗 BAITHO (E)";
+      eb.style.display = "block"; eb.textContent = "BAITHO (E)";
     } else if (playing && !state.onFoot) {
-      eb.style.display = "block"; eb.textContent = "🚪 UTRO (E)";
+      eb.style.display = "block"; eb.textContent = "UTRO (E)";
     } else eb.style.display = "none";
   }
-  const worldAng = Math.atan2(mdx, -mdz);
-  const rel = worldAng - Math.atan2(f.x, -f.y);
-  $("mission-arrow").style.transform = `rotate(${rel}rad)`;
   mmTimer -= dt;
   if (mmTimer <= 0) { drawMinimap(); mmTimer = 0.12; }
 
