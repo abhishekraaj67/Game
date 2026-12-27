@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mohalla Royale — Drop, Loot, Zone, Gaadi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#1a0f1e; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -22,14 +23,30 @@
   #popup { position:fixed; top:30%; left:50%; transform:translate(-50%,-50%); z-index:6; color:#ffe082; font-size:clamp(26px,8vw,50px); font-weight:1000; text-align:center; pointer-events:none; opacity:0; text-shadow:0 3px 0 #b34700,0 6px 18px rgba(0,0,0,.6); white-space:nowrap; }
   #popup.show { animation:pop 1s ease-out forwards; }
   @keyframes pop { 0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-3deg)} 25%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(2deg)} 100%{opacity:0;transform:translate(-50%,-85%) scale(1)} }
-  .ctl { position:fixed; bottom:18px; z-index:7; border-radius:50%; border:3px solid rgba(255,255,255,.75); background:rgba(15,8,30,.5); color:#fff; font-weight:900; touch-action:none; user-select:none; }
-  .ctl:active, .ctl.on { background:rgba(255,145,0,.7); transform:scale(.94); }
-  #btn-left { left:14px; width:80px; height:80px; font-size:34px; }
-  #btn-right { left:106px; width:80px; height:80px; font-size:34px; }
-  #btn-gas { right:14px; width:96px; height:96px; font-size:18px; background:radial-gradient(circle at 35% 30%,#69f0ae,#00a152 72%); border-color:#ccff90; }
-  #btn-brake { right:122px; width:76px; height:76px; font-size:13px; background:radial-gradient(circle at 35% 30%,#ff8a80,#c62828 72%); }
-  #btn-nitro { right:34px; bottom:128px; width:64px; height:64px; font-size:22px; background:radial-gradient(circle at 35% 30%,#ff8a50,#d81b06 72%); border-color:#ffd54f; }
-  #btn-horn { left:34px; bottom:112px; width:60px; height:60px; font-size:24px; }
+  /* ===== Controls: left joystick + right action button (mobile pehle) ===== */
+  body { touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; }
+  .ctl { position:fixed; z-index:7; border-radius:50%; border:3px solid rgba(255,255,255,.75);
+    background:rgba(15,8,30,.5); color:#fff; font-weight:900; touch-action:none;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer; }
+  .ctl.on { filter:brightness(1.45); transform:scale(.93); }
+  #joystick { position:fixed; left:18px; bottom:22px; width:138px; height:138px; z-index:7;
+    border-radius:50%; border:3px solid rgba(255,255,255,.55);
+    background:radial-gradient(circle, rgba(255,255,255,.10) 0 34%, rgba(15,8,30,.42) 35% 100%);
+    touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #joystick::before, #joystick::after { content:""; position:absolute; background:rgba(255,255,255,.22); }
+  #joystick::before { left:50%; top:10px; bottom:10px; width:2px; transform:translateX(-50%); }
+  #joystick::after { top:50%; left:10px; right:10px; height:2px; transform:translateY(-50%); }
+  #joy-knob { position:absolute; left:50%; top:50%; width:60px; height:60px; border-radius:50%;
+    transform:translate(-50%,-50%); pointer-events:none;
+    background:radial-gradient(circle at 35% 30%, #ffe3f4, #ff2ea6 72%);
+    border:3px solid #fff; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  #btn-gas { right:18px; bottom:22px; width:98px; height:98px; font-size:19px;
+    background:radial-gradient(circle at 35% 30%,#69f0ae,#00a152 72%); border-color:#ccff90; }
+  #btn-brake { right:128px; bottom:22px; width:80px; height:80px; font-size:14px;
+    background:radial-gradient(circle at 35% 30%,#ff8a80,#c62828 72%); }
+  #btn-nitro { right:30px; bottom:134px; width:68px; height:68px; font-size:24px;
+    background:radial-gradient(circle at 35% 30%,#ff8a50,#d81b06 72%); border-color:#ffd54f; }
+  #btn-horn { right:140px; bottom:116px; width:58px; height:58px; font-size:23px; }
   .overlay { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; color:#fff; background:radial-gradient(ellipse at 50% 35%,rgba(90,20,80,.32),rgba(8,3,18,.76) 75%); }
   .hidden { display:none !important; }
   h1 { font-size:clamp(36px,11vw,72px); font-weight:1000; line-height:.95; background:linear-gradient(180deg,#fff59d,#ffb300 55%,#ff5722); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 4px 0 rgba(90,20,0,.85)); }
@@ -48,7 +65,13 @@
   @keyframes tilt { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(90deg)} }
   #rotate-overlay h2 { font-size:30px; font-weight:1000; color:#ffe082; }
   #rotate-overlay p { font-size:17px; line-height:1.5; opacity:.92; }
-  @media (orientation: portrait) { #rotate-overlay { display:flex; } }
+  @media (orientation: portrait) {
+    #minimap { width:86px; height:86px; top:80px; right:10px; }
+    #mission { top:80px; max-width:52vw; }
+    #mission-text { font-size:14px; }
+    #mode-chip { top:auto; bottom:176px; }
+    #btn-voice { top:178px; }
+  }
   @media (orientation: landscape) and (max-height: 540px) {
     #hud { padding:6px 10px; }
     .hud-value { font-size:19px; }
@@ -56,13 +79,12 @@
     #mission { top:62px; left:10px; padding:6px 10px; }
     #mission-text { font-size:14px; }
     #minimap { top:62px; right:10px; width:94px; height:94px; }
-    .ctl { bottom:12px; }
-    #btn-left, #btn-right { width:66px; height:66px; font-size:28px; }
-    #btn-right { left:90px; }
-    #btn-horn { left:24px; bottom:88px; width:52px; height:52px; font-size:20px; }
-    #btn-gas { width:82px; height:82px; font-size:16px; right:12px; }
-    #btn-brake { width:64px; height:64px; right:106px; font-size:11px; }
-    #btn-nitro { width:56px; height:56px; right:26px; bottom:106px; font-size:19px; }
+    #joystick { left:14px; bottom:14px; width:118px; height:118px; }
+    #joy-knob { width:52px; height:52px; }
+    #btn-gas { width:86px; height:86px; font-size:16px; right:14px; bottom:14px; }
+    #btn-brake { width:70px; height:70px; right:112px; bottom:14px; font-size:12px; }
+    #btn-nitro { width:58px; height:58px; right:26px; bottom:112px; font-size:20px; }
+    #btn-horn { width:50px; height:50px; right:122px; bottom:96px; font-size:19px; }
     h1 { font-size:clamp(24px,8vh,40px); }
     h1 br { display:none; }
     .subtitle { font-size:15px; }
@@ -71,11 +93,11 @@
     .overlay { gap:7px; padding:10px 14px; justify-content:flex-start; overflow-y:auto; }
     .tiny { display:none; }
     #btn-voice { top:158px; left:10px; width:40px; height:40px; font-size:17px; }
-    #btn-talk { bottom:96px; padding:10px 18px; font-size:15px; }
+    #btn-talk { bottom:150px; padding:10px 18px; font-size:15px; }
   }
 
   /* ===== Agent NPC chat (Phase 0) ===== */
-  #btn-talk { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:8; display:none;
+  #btn-talk { position:fixed; left:50%; bottom:186px; transform:translateX(-50%); z-index:8; display:none;
     background:#ffb020; color:#1a1200; border:3px solid #fff3d6; border-radius:999px;
     padding:12px 22px; font-size:17px; font-weight:900; box-shadow:0 6px 24px rgba(0,0,0,.45); cursor:pointer; }
   #btn-voice { position:fixed; top:196px; left:12px; z-index:8; width:44px; height:44px;
@@ -98,6 +120,28 @@
   .chat-btn { background:#ffb020; color:#1a1200; border:0; border-radius:10px; padding:0 15px;
     font-size:16px; font-weight:900; cursor:pointer; }
   #chat-close { position:absolute; top:8px; right:12px; background:none; border:0; color:#fff; font-size:20px; cursor:pointer; }
+  /* ===== Vice City style: mode chip + enter/exit ===== */
+  #mode-chip { position:fixed; top:86px; left:50%; transform:translateX(-50%); z-index:6;
+    background:rgba(40,8,44,.72); border:2px solid #ff6ec7; color:#ffe3f4; border-radius:999px;
+    padding:6px 18px; font-size:15px; font-weight:900; letter-spacing:1px; pointer-events:none;
+    text-shadow:0 0 8px #ff2ea6; white-space:nowrap; }
+  #btn-enter { position:fixed; right:16px; bottom:216px; z-index:8; display:none;
+    background:linear-gradient(180deg,#ff8ad4,#ff2ea6); color:#fff; border:3px solid #ffe3f4;
+    border-radius:999px; padding:14px 22px; font-size:17px; font-weight:1000; cursor:pointer;
+    box-shadow:0 0 22px rgba(255,46,166,.75), 0 6px 20px rgba(0,0,0,.45); }
+  #btn-enter:active { transform:scale(.95); }
+  @media (orientation: landscape) and (max-height: 540px) {
+    #mode-chip { top:62px; font-size:13px; padding:4px 14px; }
+    #btn-enter { bottom:178px; padding:10px 18px; font-size:15px; }
+  }
+
+  /* portrait layout fix (mode-chip stretch na ho) */
+  @media (orientation: portrait) {
+    #mode-chip { top:176px; bottom:auto; left:12px; transform:none; font-size:13px; padding:5px 13px; }
+    #btn-voice { top:216px; left:12px; }
+    #btn-enter { bottom:206px; right:14px; font-size:15px; padding:12px 18px; }
+    #btn-talk { bottom:262px; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js" } }
@@ -122,17 +166,18 @@
   <div id="mission-title">🛵 DELIVERY MISSION</div>
   <div id="mission-text"><span id="mission-arrow">⬆</span> <span id="mission-name">Samosa pahunchao</span><br><span id="mission-dist">0 m</span></div>
 </div>
+<div id="mode-chip">🚶 PAIDAL</div>
 <canvas id="minimap" width="236" height="236"></canvas>
 <div id="popup"></div>
 
-<button class="ctl" id="btn-left">◀</button>
-<button class="ctl" id="btn-right">▶</button>
+<div id="joystick" aria-label="Joystick"><div id="joy-knob"></div></div>
 <button class="ctl" id="btn-horn">📯</button>
 <button class="ctl" id="btn-nitro">🌶️</button>
 <button class="ctl" id="btn-brake">BRAKE</button>
-<button class="ctl" id="btn-gas">GAS ⬆</button>
+<button class="ctl" id="btn-gas">DAUD 🏃</button>
 
 
+<button id="btn-enter">🚗 GAADI ME BAITHO</button>
 <button id="btn-talk">💬 BAAT KARO</button>
 <button id="btn-voice" title="NPC awaaz on/off">🔊</button>
 <div id="chat-panel">
@@ -150,13 +195,13 @@
 
 <div class="overlay" id="start-screen">
   <h1>MOHALLA<br>ROYALE</h1>
-  <div class="subtitle">🏆 DROP • LOOT • ZONE • GAADI 🛺</div>
+  <div class="subtitle">🌴 SUNSET • NEON • BEACH • GAADI 🌇</div>
   <div class="card">
-    Poora mohalla tumhara hai — <b>jahan chaaho gaadi ghumao</b>, koi fixed track nahi!<br>
-    🥟 Neeli roshni tak <b>samosa delivery</b> karo, paisa kamao.<br>
-    🪙 Sikke uthao, gali-gali ghumo.<br>
-    🚓 Traffic ya logo ko thoka to <b>wanted star</b> badhega, police peeche padegi!<br><br>
-    🤖 Sheher me <b>4 khaas NPC</b> khade hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>GAS dabaye rakho, ◀ ▶ se steering, 🌶️ nitro, 📯 horn.
+    Sunset wala sheher — <b>neon board, palm tree, beach</b> aur poora mohalla tumhara!<br>
+    🚶 <b>Paidal ghumo</b>, daudo, phir kisi bhi khadi gaadi ke paas jaakar <b>GAADI ME BAITHO</b> dabao.<br>
+    🥟 Mission dono tarah ke: paidal package uthao, NPC se milo — ya gaadi se delivery karo.<br>
+    🚓 Logo ko thoka to <b>wanted star</b> badhega, police peeche padegi!<br><br>
+    🤖 Sheher me <b>4 khaas NPC</b> hain — paas jaakar <b>BAAT KARO</b>, wo bolenge bhi!<br>🕹️ <b>Left joystick</b> se chalo/steering, pura dabao to daud • <b>screen ghumao</b> to camera ghumega • right button GAS/BRAKE/DAUD • <b>E</b> = gaadi me baithna/utarna • desktop: WASD + Shift + mouse drag.
   </div>
   <button class="big-btn" id="btn-start">🌆 CITY ME GHUSO</button>
   <div class="tiny">GTA jaisa free roam — chhota mohalla sample, download nahi</div>
@@ -193,12 +238,12 @@ renderer.toneMappingExposure = 1.3;
 document.getElementById("game").appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x7a4468, 70, 260);
+scene.fog = new THREE.Fog(0xc95d8f, 80, 300);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 600);
 camera.position.set(0, 6, 14);
 
-scene.add(new THREE.HemisphereLight(0xffe2b8, 0x4a2c50, 1.4));
-const sun = new THREE.DirectionalLight(0xffc07d, 2.9);
+scene.add(new THREE.HemisphereLight(0xffd9ec, 0x3a2c5c, 1.55));
+const sun = new THREE.DirectionalLight(0xff9d6e, 3.0);
 sun.position.set(-60, 80, -70);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -212,14 +257,19 @@ scene.add(sun, sun.target);
   const c = document.createElement("canvas"); c.width = 4; c.height = 256;
   const g = c.getContext("2d");
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, "#241040"); grad.addColorStop(0.45, "#6a2a6e");
-  grad.addColorStop(0.74, "#d95d4e"); grad.addColorStop(0.93, "#ffab4a"); grad.addColorStop(1, "#ffd27a");
+  grad.addColorStop(0, "#1b3a6b"); grad.addColorStop(0.32, "#5b2a86");
+  grad.addColorStop(0.58, "#e5448e"); grad.addColorStop(0.8, "#ff7a45");
+  grad.addColorStop(0.94, "#ffb347"); grad.addColorStop(1, "#ffe29a");
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false })));
-  const sunBall = new THREE.Mesh(new THREE.CircleGeometry(26, 32),
-    new THREE.MeshBasicMaterial({ color: 0xffe0a0, fog: false }));
-  sunBall.position.set(-150, 52, -380);
+  const sunBall = new THREE.Mesh(new THREE.CircleGeometry(38, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }));
+  sunBall.position.set(330, 46, -190); sunBall.lookAt(0, 30, 0);
+  const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(62, 40),
+    new THREE.MeshBasicMaterial({ color: 0xff6ec7, transparent: true, opacity: 0.32, fog: false }));
+  sunGlow.position.copy(sunBall.position).multiplyScalar(1.01); sunGlow.lookAt(0, 30, 0);
+  scene.add(sunGlow);
   scene.add(sunBall);
 }
 
@@ -247,21 +297,22 @@ function signTexture(text, bg, fg) {
   return t;
 }
 const SIGNS = [
-  signTexture("CHAI ☕", "#7a1f1f", "#ffe082"), signTexture("SAMOSA", "#0d5c2e", "#fff59d"),
-  signTexture("HOTEL", "#123a7a", "#aee9ff"), signTexture("DHABA", "#6a1b9a", "#ffd54f"),
-  signTexture("PAN SHOP", "#004d40", "#b9f6ca"), signTexture("MOBILE", "#263238", "#80d8ff"),
-  signTexture("KIRANA", "#8d4e00", "#fff3e0"), signTexture("GARAGE", "#37474f", "#ffcc80"),
-  signTexture("CINEMA", "#4a1042", "#ff9de2"), signTexture("BANK", "#0d3b66", "#cfe8ff"),
+  signTexture("CHAI ☕", "#2a0a2e", "#ff6ec7"), signTexture("SAMOSA", "#062a1e", "#2ee6a8"),
+  signTexture("PALM HOTEL", "#0a1e3a", "#35c4ff"), signTexture("DHABA", "#2e0a3a", "#ffd54f"),
+  signTexture("BEACH CAFE", "#08303a", "#7df9ff"), signTexture("MOBILE", "#1a0a2e", "#b98cff"),
+  signTexture("KIRANA", "#33140a", "#ffb347"), signTexture("GARAGE", "#0a2a2e", "#2ee6c8"),
+  signTexture("CINEMA", "#330a2a", "#ff2ea6"), signTexture("DISCO", "#140a33", "#ff8ad4"),
+  signTexture("MOHALLA", "#2e0a14", "#ffe082"), signTexture("NEON BAR", "#0a0a2e", "#6ee7ff"),
 ];
 
 /* ================= city ================= */
 const colliders = [];   /* {minX,maxX,minZ,maxZ} */
 {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD * 2 + 160, WORLD * 2 + 160), mat(0x6e5a44, 1));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD * 2 + 160, WORLD * 2 + 160), mat(0x8a7a68, 1));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true;
   scene.add(ground);
 
-  const roadMat = mat(0x45414f, 0.98);
+  const roadMat = mat(0x3d3a4d, 0.98);
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xf5eeda });
   const dashTransforms = [];
   const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffc94d });
@@ -312,11 +363,12 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
   }
-  const facades = [
-    facade("#c97a52", "#ffd98a"), facade("#a8b8d8", "#fff2c0"), facade("#8fc7a5", "#ffe9a8"),
-    facade("#d8b8e0", "#fff0b8"), facade("#e0c290", "#ffdf8a"), facade("#b56a6a", "#ffe2a0"),
+  const facades = [   /* pastel Vice City rang */
+    facade("#f2a7c3", "#fff2c0"), facade("#a7d8f2", "#ffe9a8"), facade("#a8e6c3", "#fff0b8"),
+    facade("#d8b8f2", "#ffd98a"), facade("#f7dcb0", "#ffdf8a"), facade("#f2b8a7", "#fff2c0"),
+    facade("#b0e8e0", "#ffe9a8"), facade("#f7c3d8", "#fff0b8"),
   ];
-  const roofMat = mat(0x4c3a34, 1);
+  const roofMat = mat(0x6b4a5c, 1);
 
   for (let bx = 0; bx < ROADS.length - 1; bx++) for (let bz = 0; bz < ROADS.length - 1; bz++) {
     const cx = (ROADS[bx] + ROADS[bx + 1]) / 2, cz = (ROADS[bz] + ROADS[bz + 1]) / 2;
@@ -330,7 +382,7 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
       colliders.push({ minX: cx + ox - w / 2, maxX: cx + ox + w / 2, minZ: cz + oz - d / 2, maxZ: cz + oz + d / 2 });
-      if (Math.random() < 0.6) {
+      if (Math.random() < 0.88) {
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 2.3),
           new THREE.MeshBasicMaterial({ map: SIGNS[(Math.random() * SIGNS.length) | 0] }));
         const faceRoad = Math.abs(ox) > Math.abs(oz) ? "x" : "z";
@@ -399,9 +451,83 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     const a = (i / 26) * Math.PI * 2;
     const m = new THREE.Mesh(new THREE.ConeGeometry(46 + Math.random() * 30, 34 + Math.random() * 30, 6),
       mat(0x4a3260, 1));
+    if (Math.cos(a) > 0.55) continue;   /* purab me samundar hai, pahad nahi */
     m.position.set(Math.cos(a) * (WORLD + 95), 8, Math.sin(a) * (WORLD + 95));
     scene.add(m);
   }
+}
+
+
+/* ================= Vice City beach + samundar + palm (purab side) ================= */
+const oceanWaves = [];
+{
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(46, WORLD * 2 + 120), mat(0xf2d8a0, 1));
+  sand.rotation.x = -Math.PI / 2; sand.position.set(WORLD + 16, 0.02, 0);
+  sand.receiveShadow = true; scene.add(sand);
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(260, WORLD * 2 + 240),
+    new THREE.MeshStandardMaterial({ color: 0x1a7a9e, roughness: 0.25, metalness: 0.35,
+      emissive: 0x0a3a5c, emissiveIntensity: 0.55 }));
+  ocean.rotation.x = -Math.PI / 2; ocean.position.set(WORLD + 165, 0.0, 0);
+  scene.add(ocean);
+  for (let i = 0; i < 6; i++) {   /* lehren kinare ki taraf aati hain */
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, WORLD * 2 + 80),
+      new THREE.MeshBasicMaterial({ color: 0xbdf3ff, transparent: true, opacity: 0.5 }));
+    w.rotation.x = -Math.PI / 2;
+    w.position.set(WORLD + 40 + i * 13, 0.06, 0);
+    w.userData.phase = i * 1.05;
+    scene.add(w); oceanWaves.push(w);
+  }
+  /* beach chhata + tauliya */
+  const umbColors = [0xff2ea6, 0x35c4ff, 0xffb347, 0x2ee6a8, 0xff6b6b];
+  for (let i = 0; i < 12; i++) {
+    const x = WORLD + 8 + Math.random() * 16, z = -WORLD + 20 + Math.random() * (WORLD * 2 - 40);
+    const pole = cyl(0.05, 0.05, 2.4, 0xf5f0e0, x, 1.2, z, 8);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.8, 10), mat(umbColors[i % umbColors.length], 0.8));
+    top.position.set(x, 2.55, z); top.castShadow = true;
+    const towel = box(1.1, 0.05, 2.2, umbColors[(i + 2) % umbColors.length], x + 1.6, 0.06, z + 0.6, 1);
+    scene.add(pole, top, towel);
+  }
+  /* neon strip light beach road ke kinare */
+  for (let i = 0; i < 30; i++) {
+    const z = -WORLD + 8 + i * ((WORLD * 2 - 16) / 29);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 4.5),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff2ea6 : 0x35c4ff }));
+    strip.position.set(WORLD - 6, 0.35, z);
+    scene.add(strip);
+  }
+  /* palm tree: beach + sadak kinare, instanced (mobile performance) */
+  const palmSpots = [];
+  for (let z = -WORLD + 12; z < WORLD; z += 17) palmSpots.push([WORLD + 4 + Math.random() * 6, z + Math.random() * 6]);
+  for (let i = 0; i < 46; i++) {
+    const r = ROADS[(Math.random() * ROADS.length) | 0];
+    const vertical = Math.random() < 0.5, side = Math.random() < 0.5 ? -1 : 1;
+    const along = -WORLD + Math.random() * WORLD * 2;
+    const x = vertical ? r + side * (ROAD_W / 2 + 2.6) : along;
+    const z = vertical ? along : r + side * (ROAD_W / 2 + 2.6);
+    if (colliders.some(c => x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2)) continue;
+    palmSpots.push([x, z]);
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.24, 5.6, 8), mat(0x8a6a48, 1), palmSpots.length);
+  const frondGeo = new THREE.ConeGeometry(0.34, 3.1, 5);
+  frondGeo.translate(0, 1.55, 0); frondGeo.scale(1, 1, 0.22);
+  const fronds = new THREE.InstancedMesh(frondGeo, mat(0x1f9e5c, 0.9), palmSpots.length * 7);
+  let fi = 0;
+  palmSpots.forEach(([x, z], i) => {
+    const tilt = 0.1 + Math.random() * 0.16, tiltDir = Math.random() * Math.PI * 2;
+    e.set(Math.cos(tiltDir) * tilt, 0, Math.sin(tiltDir) * tilt); q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(x, 2.8, z), q, new THREE.Vector3(1, 1, 1));
+    trunks.setMatrixAt(i, m4);
+    const topX = x - Math.sin(tiltDir) * tilt * 5.2, topZ = z + Math.cos(tiltDir) * tilt * 5.2;
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + Math.random() * 0.4;
+      e.set(Math.PI / 2.6, a, 0, "YXZ"); q.setFromEuler(e);
+      m4.compose(new THREE.Vector3(topX, 5.55, topZ), q, new THREE.Vector3(1, 1, 1));
+      fronds.setMatrixAt(fi++, m4);
+    }
+  });
+  trunks.castShadow = true;
+  scene.add(trunks, fronds);
 }
 
 /* ================= vehicles ================= */
@@ -492,7 +618,7 @@ function makeDriver() {
   driver.scale.setScalar(1.08);
   return driver;
 }
-const player = makeAuto(false);
+let player = makeAuto(false);   /* active vehicle, enter par badalta hai */
 const driver = makeDriver();
 player.userData.body.add(driver);
 const beam = new THREE.SpotLight(0xffe9a8, 60, 30, 0.5, 0.55);
@@ -509,9 +635,10 @@ for (const fx of [-0.45, 0.45]) {
   flames.push(flame);
 }
 scene.add(player);
+const ownAuto = player;   /* apni auto, hamesha yahi rahegi */
 
 /* traffic cars */
-const TRAFFIC_COLORS = [0xd84a4a, 0x4a7ad8, 0xe8e4da, 0x8a8f98, 0x3fae6a, 0xf2a03d, 0x7a4fd0, 0x2fb3ac];
+const TRAFFIC_COLORS = [0xff6ec7, 0x35c4ff, 0xf7dcb0, 0xa8e6c3, 0xffb347, 0xb98cff, 0xff6b6b, 0x2ee6c8, 0xf2f2f2];
 function makeCar() {
   const g = new THREE.Group();
   const color = TRAFFIC_COLORS[(Math.random() * TRAFFIC_COLORS.length) | 0];
@@ -546,6 +673,51 @@ for (let i = 0; i < 14; i++) {
   car.rotation.y = vertical ? (dir > 0 ? Math.PI : 0) : (dir > 0 ? -Math.PI / 2 : Math.PI / 2);
   traffic.push(car);
 }
+
+/* ================= hero: paidal character (original) ================= */
+function makeHero() {
+  const g = new THREE.Group();
+  const shirt = 0xff5c8a, pants = 0xf5f0e6, skin = 0xc98a5c;
+  const torso = box(0.62, 0.78, 0.36, shirt, 0, 1.18, 0, 0.8);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), mat(skin, 0.6));
+  head.position.y = 1.82; head.castShadow = true;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x1c1410, 0.9));
+  hair.position.y = 1.86;
+  const shades = box(0.44, 0.11, 0.06, 0x101018, 0, 1.86, -0.25, 0.25);
+  g.add(torso, head, hair, shades);
+  const limbs = {};
+  for (const sx of [-1, 1]) {
+    const armPivot = new THREE.Group(); armPivot.position.set(sx * 0.4, 1.48, 0);
+    const arm = cyl(0.09, 0.075, 0.72, skin, 0, -0.34, 0, 8);
+    const sleeve = cyl(0.115, 0.1, 0.26, shirt, 0, -0.1, 0, 8);
+    armPivot.add(arm, sleeve); g.add(armPivot);
+    const legPivot = new THREE.Group(); legPivot.position.set(sx * 0.17, 0.82, 0);
+    const leg = cyl(0.115, 0.09, 0.78, pants, 0, -0.4, 0, 8);
+    const shoe = box(0.17, 0.1, 0.32, 0xff2ea6, 0, -0.78, -0.05, 0.6);
+    legPivot.add(leg, shoe); g.add(legPivot);
+    limbs[sx < 0 ? "armL" : "armR"] = armPivot;
+    limbs[sx < 0 ? "legL" : "legR"] = legPivot;
+  }
+  g.userData.limbs = limbs;
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+const hero = makeHero();
+
+/* khadi parked gaadiyaan: paas jaakar baith sakte ho */
+const parkedCars = [];
+{
+  const spots = [[12, 44, 0], [-12, -44, Math.PI], [92, 30, 0], [-92, -30, Math.PI],
+    [30, 92, -Math.PI / 2], [-30, -92, Math.PI / 2], [172, 60, 0], [172, -120, Math.PI],
+    [-172, 120, 0], [60, -172, -Math.PI / 2], [-60, 172, Math.PI / 2], [196, 0, 0]];
+  for (const [x, z, h] of spots) {
+    const car = makeCar();
+    car.position.set(x, 0, z); car.rotation.y = h;
+    parkedCars.push({ mesh: car, heading: h, name: "car" });
+  }
+}
+
 /* police */
 const police = [];
 for (let i = 0; i < 2; i++) {
@@ -850,22 +1022,49 @@ function noiseBurst(dur, vol, freq) {
 const $ = id => document.getElementById(id);
 const state = {
   mode: "menu", heading: 0, speed: 0, money: 0, deliveries: 0, coinCount: 0,
+  onFoot: true, heroHeading: 0, heroSpeed: 0, walkPhase: 0, missionType: "package",
   time: 90, wanted: 0, nitro: 1, wantedCool: 0, shake: 0, elapsed: 0,
-  mission: new THREE.Vector3(80, 0, -80), missionName: "Dhaba par samosa",
+  mission: new THREE.Vector3(24, 0, 8), missionName: "Package uthao",
   best: +(localStorage.getItem("brainrot-openworld-best") || 0),
 };
+/* active position: paidal ho to hero, gaadi me ho to vehicle */
+const pp = () => state.onFoot ? hero.position : player.position;
+const activeHeading = () => state.onFoot ? state.heroHeading : state.heading;
 const MISSION_SPOTS = [];
 for (const x of ROADS) for (const z of ROADS) MISSION_SPOTS.push([x, z]);
 const MISSION_NAMES = ["Dhaba par samosa", "Chai dukaan delivery", "Hotel me nashta", "Cinema ke bahar order",
   "Bank ke paas parcel", "Garage wala bhaiya", "Kirana dukaan samaan", "Mobile shop delivery"];
-function newMission() {
-  let spot;
-  do {
-    spot = MISSION_SPOTS[(Math.random() * MISSION_SPOTS.length) | 0];
-  } while (Math.hypot(spot[0] - player.position.x, spot[1] - player.position.z) < 85);
-  state.mission.set(spot[0] + (Math.random() - 0.5) * 6, 0, spot[1] + (Math.random() - 0.5) * 6);
-  state.missionName = MISSION_NAMES[(Math.random() * MISSION_NAMES.length) | 0];
+function newMission(forceType) {
+  const types = ["package", "delivery", "npc", "delivery", "package"];
+  state.missionType = forceType || types[(Math.random() * types.length) | 0];
+  const here = pp();
+  if (state.missionType === "npc") {
+    const a = AGENTS[(Math.random() * AGENTS.length) | 0];
+    state.mission.set(a.x + 3, 0, a.z + 3);
+    state.missionName = a.name + " se milo (paidal)";
+    $("mission-title").textContent = "🚶 PAIDAL MISSION";
+  } else if (state.missionType === "package") {
+    let spot, tries = 0;
+    do {
+      spot = MISSION_SPOTS[(Math.random() * MISSION_SPOTS.length) | 0]; tries++;
+    } while ((Math.hypot(spot[0] - here.x, spot[1] - here.z) < 32 ||
+              Math.hypot(spot[0] - here.x, spot[1] - here.z) > 95) && tries < 40);
+    state.mission.set(spot[0] + (Math.random() - 0.5) * 6, 0, spot[1] + (Math.random() - 0.5) * 6);
+    state.missionName = "Package uthao (paidal)";
+    $("mission-title").textContent = "📦 PAIDAL MISSION";
+  } else {
+    let spot;
+    do {
+      spot = MISSION_SPOTS[(Math.random() * MISSION_SPOTS.length) | 0];
+    } while (Math.hypot(spot[0] - here.x, spot[1] - here.z) < 85);
+    state.mission.set(spot[0] + (Math.random() - 0.5) * 6, 0, spot[1] + (Math.random() - 0.5) * 6);
+    state.missionName = MISSION_NAMES[(Math.random() * MISSION_NAMES.length) | 0] + " (gaadi)";
+    $("mission-title").textContent = "🛵 GAADI DELIVERY";
+  }
   beacon.position.copy(state.mission);
+  const col = state.missionType === "delivery" ? 0x35c4ff : 0xff9d2e;
+  beacon.children[0].material.color.setHex(col);
+  beacon.userData.ring.material.color.setHex(col);
   $("mission-name").textContent = state.missionName;
 }
 function popup(text, color = "#ffe082") {
@@ -874,13 +1073,19 @@ function popup(text, color = "#ffe082") {
   p.classList.remove("show"); void p.offsetWidth; p.classList.add("show");
 }
 function resetGame() {
-  player.position.set(3.4, 0, 26);
+  player = ownAuto;
+  ownAuto.position.set(3.4, 0, 26); ownAuto.rotation.y = 0;
+  for (const pc of parkedCars) pc.mesh.rotation.y = pc.heading;
+  hero.position.set(0.4, 0, 26); hero.visible = true;
+  state.onFoot = true; state.heroHeading = 0; state.heroSpeed = 0;
+  if (typeof cam !== 'undefined') { cam.heading = 0; cam.pitch = 0.32; cam.dragId = null; }
   state.heading = 0; state.speed = 0; state.money = 0;
   state.deliveries = 0; state.coinCount = 0; state.time = 90;
   state.wanted = 0; state.wantedCool = 0; state.shake = 0;
   for (const p of police) { p.active = false; p.mesh.visible = false; p.speed = 0; }
   for (const c of coins) c.visible = true;
-  newMission();
+  newMission("package");
+  updateModeUI();
 }
 function startGame() {
   initAudio();
@@ -890,16 +1095,13 @@ function startGame() {
       const pr = el.requestFullscreen();
       if (pr && pr.catch) pr.catch(() => {});
     }
-    if (screen.orientation && screen.orientation.lock) {
-      const lp = screen.orientation.lock("landscape");
-      if (lp && lp.catch) lp.catch(() => {});
-    }
+    /* portrait + landscape dono chalega, lock nahi */
   } catch (e) { /* rotate overlay sambhal lega */ }
   resetGame();
   state.mode = "playing";
   $("start-screen").classList.add("hidden");
   $("over-screen").classList.add("hidden");
-  popup("🌆 CITY TUMHARI HAI!", "#a5ffb0");
+  popup("🌴 PAIDAL GHUMO, GAADI CHURAO!", "#a5ffb0");
   beep(660, 0.13); setTimeout(() => beep(990, 0.2), 140);
 }
 function endGame(busted) {
@@ -933,50 +1135,186 @@ function addWanted(n, why) {
       p.active = true; p.mesh.visible = true;
       const a = Math.random() * Math.PI * 2;
       p.mesh.position.set(
-        THREE.MathUtils.clamp(player.position.x + Math.cos(a) * 55, -WORLD, WORLD), 0,
-        THREE.MathUtils.clamp(player.position.z + Math.sin(a) * 55, -WORLD, WORLD));
+        THREE.MathUtils.clamp(pp().x + Math.cos(a) * 55, -WORLD, WORLD), 0,
+        THREE.MathUtils.clamp(pp().z + Math.sin(a) * 55, -WORLD, WORLD));
       p.heading = state.heading; p.speed = 0;
     }
     if (state.wanted <= i) { p.active = false; p.mesh.visible = false; }
   });
 }
 
-/* ================= controls ================= */
-const keys = { left: false, right: false, gas: false, brake: false, nitro: false };
-function bindHold(id, key) {
-  const el = $(id);
-  const on = e => { e.preventDefault(); keys[key] = true; el.classList.add("on"); };
-  const off = e => { e.preventDefault(); keys[key] = false; el.classList.remove("on"); };
-  el.addEventListener("pointerdown", on);
-  el.addEventListener("pointerup", off);
-  el.addEventListener("pointerleave", off);
-  el.addEventListener("pointercancel", off);
+
+/* ================= gaadi me baithna / utarna ================= */
+function nearestVehicle() {
+  let best = null, bestD = 4.6;
+  const all = [{ mesh: ownAuto, heading: ownAuto.rotation.y, name: "auto" }, ...parkedCars];
+  for (const v of all) {
+    const d = Math.hypot(v.mesh.position.x - hero.position.x, v.mesh.position.z - hero.position.z);
+    if (d < bestD) { bestD = d; best = v; }
+  }
+  return best;
 }
-bindHold("btn-left", "left"); bindHold("btn-right", "right");
+function updateModeUI() {
+  $("mode-chip").textContent = state.onFoot ? "🚶 PAIDAL" : "🚗 GAADI ME";
+  $("btn-gas").textContent = state.onFoot ? "DAUD 🏃" : "GAS ⬆";
+  $("btn-brake").style.display = state.onFoot ? "none" : "block";
+  $("btn-nitro").style.display = state.onFoot ? "none" : "block";
+  $("btn-horn").style.display = state.onFoot ? "none" : "block";
+}
+function toggleVehicle() {
+  if (state.mode !== "playing") return;
+  if (state.onFoot) {
+    const v = nearestVehicle();
+    if (!v) { popup("🚗 Pehle kisi gaadi ke paas jao", "#ffd76e"); return; }
+    player = v.mesh;
+    state.heading = v.mesh.rotation.y;
+    state.speed = 0;
+    state.onFoot = false;
+    hero.visible = false;
+    driver.visible = player === ownAuto;
+    popup(v.name === "auto" ? "🛺 Apni auto mil gayi!" : "🚗 Gaadi mil gayi, bhagao!", "#a5ffb0");
+    beep(520, 0.1); setTimeout(() => beep(780, 0.12), 90);
+  } else {
+    if (Math.abs(state.speed) > 8) { popup("⚠️ Pehle gaadi roko, phir utro", "#ff9d9d"); return; }
+    const f = fwd(state.heading);
+    hero.position.set(player.position.x - f.y * 2.2, 0, player.position.z + f.x * 2.2);
+    collideBuildings(hero.position, 0.55);
+    state.heroHeading = state.heading;
+    state.heroSpeed = 0; state.speed = 0;
+    state.onFoot = true;
+    hero.visible = true;
+    if (engineGain) engineGain.gain.value = 0;
+    popup("🚶 Paidal mode", "#ffd76e");
+    beep(780, 0.1); setTimeout(() => beep(520, 0.12), 90);
+  }
+  cam.heading = activeHeading();
+  updateModeUI();
+}
+
+/* ================= controls: joystick + action button + camera drag =================
+   Mobile pehle: left joystick (analog), right GAS/BRAKE/DAUD, screen drag = camera.
+   Desktop: WASD/arrows, Shift, E, mouse drag camera. Multi-touch: har pointer alag id. */
+const keys = { left: false, right: false, gas: false, brake: false, nitro: false, run: false };
+const joy = { id: null, x: 0, y: 0, mag: 0 };        /* x: right+, y: up+ , mag 0..1 */
+const cam = { heading: 0, pitch: 0.32, dragId: null, lastX: 0, lastY: 0, idle: 99 };
+let steerSmooth = 0;
+const wrapAngle = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const turnToward = (cur, target, maxStep) =>
+  cur + THREE.MathUtils.clamp(wrapAngle(target - cur), -maxStep, maxStep);
+
+/* --- action button: pointer capture, har ungli alag --- */
+function bindHold(id, key) {
+  const el = $(id); let pid = null;
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault(); pid = e.pointerId;
+    try { el.setPointerCapture(pid); } catch (err) {}
+    keys[key] = true; el.classList.add("on");
+  });
+  const off = e => {
+    if (pid !== null && e.pointerId !== pid) return;
+    e.preventDefault(); pid = null; keys[key] = false; el.classList.remove("on");
+  };
+  el.addEventListener("pointerup", off);
+  el.addEventListener("pointercancel", off);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+$("btn-enter").addEventListener("pointerdown", e => { e.preventDefault(); toggleVehicle(); });
 bindHold("btn-gas", "gas"); bindHold("btn-brake", "brake"); bindHold("btn-nitro", "nitro");
 $("btn-horn").addEventListener("pointerdown", e => {
   e.preventDefault();
   beep(440, 0.28, "square", 0.16); beep(554, 0.28, "square", 0.12);
   for (const ped of peds) {
-    const d = ped.mesh.position.distanceTo(player.position);
+    const d = ped.mesh.position.distanceTo(pp());
     if (d < 13 && ped.fly <= 0) { ped.dir *= -1; }
   }
 });
+
+/* --- virtual joystick --- */
+{
+  const base = $("joystick"), knob = $("joy-knob");
+  const setKnob = (dx, dy) => { knob.style.transform =
+    `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; };
+  const update = e => {
+    const r = base.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const max = r.width / 2 - 8;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    joy.x = dx / max; joy.y = -dy / max;
+    joy.mag = Math.min(1, Math.hypot(joy.x, joy.y));
+    if (joy.mag < 0.12) { joy.x = 0; joy.y = 0; joy.mag = 0; }
+    setKnob(dx, dy);
+  };
+  base.addEventListener("pointerdown", e => {
+    e.preventDefault(); joy.id = e.pointerId;
+    try { base.setPointerCapture(joy.id); } catch (err) {}
+    update(e);
+  });
+  base.addEventListener("pointermove", e => { if (e.pointerId === joy.id) { e.preventDefault(); update(e); } });
+  const end = e => {
+    if (e.pointerId !== joy.id) return;
+    e.preventDefault(); joy.id = null; joy.x = 0; joy.y = 0; joy.mag = 0; setKnob(0, 0);
+  };
+  base.addEventListener("pointerup", end);
+  base.addEventListener("pointercancel", end);
+  base.addEventListener("contextmenu", e => e.preventDefault());
+}
+
+/* --- camera drag: khaali screen ghumao --- */
+{
+  const el = renderer.domElement;
+  el.style.touchAction = "none";
+  el.addEventListener("pointerdown", e => {
+    if (cam.dragId !== null) return;
+    cam.dragId = e.pointerId; cam.lastX = e.clientX; cam.lastY = e.clientY; cam.idle = 0;
+    try { el.setPointerCapture(cam.dragId); } catch (err) {}
+  });
+  el.addEventListener("pointermove", e => {
+    if (e.pointerId !== cam.dragId) return;
+    const dx = e.clientX - cam.lastX, dy = e.clientY - cam.lastY;
+    cam.lastX = e.clientX; cam.lastY = e.clientY; cam.idle = 0;
+    cam.heading -= dx * 0.0058;
+    cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.0035, 0.08, 0.95);
+  });
+  const end = e => { if (e.pointerId === cam.dragId) { cam.dragId = null; cam.idle = 0; } };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => { if (e.target === renderer.domElement) e.preventDefault(); });
+
+/* --- keyboard (chat likhte time game keys band) --- */
+const typing = e => e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA");
 addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
-  if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
-  if (e.key === "ArrowUp" || e.key === "w") keys.gas = true;
-  if (e.key === "ArrowDown" || e.key === "s") keys.brake = true;
+  if (typing(e)) return;
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowLeft" || k === "a") keys.left = true;
+  if (e.key === "ArrowRight" || k === "d") keys.right = true;
+  if (e.key === "ArrowUp" || k === "w") keys.gas = true;
+  if (e.key === "ArrowDown" || k === "s") keys.brake = true;
   if (e.key === " ") { keys.nitro = true; e.preventDefault(); }
+  if (e.key === "Shift") keys.run = true;
+  if ((k === "e" || k === "f") && !e.repeat) toggleVehicle();
   if (e.key === "Enter" && state.mode !== "playing") startGame();
 });
 addEventListener("keyup", e => {
-  if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
-  if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
-  if (e.key === "ArrowUp" || e.key === "w") keys.gas = false;
-  if (e.key === "ArrowDown" || e.key === "s") keys.brake = false;
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowLeft" || k === "a") keys.left = false;
+  if (e.key === "ArrowRight" || k === "d") keys.right = false;
+  if (e.key === "ArrowUp" || k === "w") keys.gas = false;
+  if (e.key === "ArrowDown" || k === "s") keys.brake = false;
   if (e.key === " ") keys.nitro = false;
+  if (e.key === "Shift") keys.run = false;
 });
+addEventListener("blur", () => {
+  for (const k in keys) keys[k] = false;
+  joy.id = null; joy.x = 0; joy.y = 0; joy.mag = 0;
+  const knob = $("joy-knob"); if (knob) knob.style.transform = "translate(-50%,-50%)";
+});
+/* test/debug ke liye asal state */
+window.__mr = { state, keys, joy, cam, heroPos: () => ({ x: hero.position.x, z: hero.position.z }),
+  playerPos: () => ({ x: pp().x, z: pp().z }) };
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-share").addEventListener("click", () => {
@@ -1001,7 +1339,7 @@ function collideBuildings(pos, radius) {
       hit = true;
     }
   }
-  pos.x = THREE.MathUtils.clamp(pos.x, -WORLD, WORLD);
+  pos.x = THREE.MathUtils.clamp(pos.x, -WORLD, WORLD + 26);   /* beach tak ja sakte ho */
   pos.z = THREE.MathUtils.clamp(pos.z, -WORLD, WORLD);
   return hit;
 }
@@ -1014,6 +1352,8 @@ function drawMinimap() {
   const px = x => S / 2 + x * scale, pz = z => S / 2 + z * scale;
   mm.clearRect(0, 0, S, S);
   mm.fillStyle = "#22301f"; mm.fillRect(0, 0, S, S);
+  mm.fillStyle = "#f2d8a0"; mm.fillRect(px(WORLD - 4), 0, S, S);       /* beach */
+  mm.fillStyle = "#1a7a9e"; mm.fillRect(px(WORLD + 22), 0, S, S);      /* samundar */
   mm.strokeStyle = "#8d99ae"; mm.lineWidth = ROAD_W * scale;
   for (const r of ROADS) {
     mm.beginPath(); mm.moveTo(px(r), pz(-WORLD)); mm.lineTo(px(r), pz(WORLD)); mm.stroke();
@@ -1034,9 +1374,9 @@ function drawMinimap() {
     mm.beginPath(); mm.arc(px(p.mesh.position.x), pz(p.mesh.position.z), 5.5, 0, 7); mm.fill();
   }
   /* player arrow */
-  const f = fwd(state.heading);
+  const f = fwd(activeHeading());
   mm.save();
-  mm.translate(px(player.position.x), pz(player.position.z));
+  mm.translate(px(pp().x), pz(pp().z));
   mm.rotate(Math.atan2(f.x, -f.y));
   mm.fillStyle = "#fff";
   mm.beginPath(); mm.moveTo(0, -9); mm.lineTo(6, 7); mm.lineTo(-6, 7); mm.closePath(); mm.fill();
@@ -1047,8 +1387,10 @@ function drawMinimap() {
 /* ================= main loop ================= */
 const clock = new THREE.Clock();
 let fpsTime = 0, fpsCount = 0, qualityDropped = false, mmTimer = 0;
-player.position.set(3.4, 0, 26);
+ownAuto.position.set(3.4, 0, 26);
+hero.position.set(0.4, 0, 26); hero.visible = true;
 beacon.position.copy(state.mission);
+updateModeUI();
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -1064,14 +1406,47 @@ function animate() {
     state.time -= dt;
     if (state.time <= 0) { state.time = 0; endGame(false); }
 
-    /* driving */
+    if (state.onFoot) {
+      /* ===== paidal: joystick/WASD, camera ki disha ke hisaab se ===== */
+      let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      let iy = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
+      let mag = Math.min(1, Math.hypot(ix, iy));
+      if (joy.mag > 0) { ix = joy.x; iy = joy.y; mag = joy.mag; }
+      let target = 0;
+      if (mag > 0.05) {
+        const cf = fwd(cam.heading);
+        const rx = Math.cos(cam.heading), rz = -Math.sin(cam.heading); /* camera ke right */
+        const dx = cf.x * iy + rx * ix, dz = cf.y * iy + rz * ix;
+        const want = Math.atan2(-dx, -dz);
+        state.heroHeading = turnToward(state.heroHeading, want, dt * 11);
+        const running = keys.run || keys.nitro || joy.mag > 0.88;
+        target = running ? 10.5 * Math.max(mag, 0.55) : 5.4 * mag;
+      }
+      state.heroSpeed += (target - state.heroSpeed) * Math.min(1, dt * 8);
+      if (Math.abs(state.heroSpeed) < 0.05 && mag <= 0.05) state.heroSpeed = 0;
+      const hf = fwd(state.heroHeading);
+      hero.position.x += hf.x * state.heroSpeed * dt;
+      hero.position.z += hf.y * state.heroSpeed * dt;
+      collideBuildings(hero.position, 0.55);
+      state.walkPhase += Math.abs(state.heroSpeed) * dt * 1.9;
+      if (engineGain) engineGain.gain.value = 0;
+      for (const fl of flames) fl.visible = false;
+      steerSmooth += (0 - steerSmooth) * Math.min(1, dt * 9);
+    } else {
+      /* driving */
+    const joyGas = joy.y > 0.22 ? (joy.y - 0.22) / 0.78 : 0;
+    const joyBrake = joy.y < -0.22 ? (-joy.y - 0.22) / 0.78 : 0;
+    const gasIn = keys.gas ? 1 : joyGas;
+    const brakeIn = keys.brake ? 1 : joyBrake;
     const maxSpeed = keys.nitro ? 40 : 27;
-    if (keys.gas) state.speed += (keys.nitro ? 26 : 17) * dt;
-    else if (keys.brake) state.speed -= (state.speed > 0.5 ? 30 : 11) * dt;
+    if (gasIn > 0) state.speed += (keys.nitro ? 26 : 17) * gasIn * dt;
+    else if (brakeIn > 0) state.speed -= (state.speed > 0.5 ? 30 : 11) * brakeIn * dt;
     else state.speed -= state.speed * 0.55 * dt + Math.sign(state.speed) * 1.6 * dt;
-    if (!keys.gas && Math.abs(state.speed) < 0.4 && !keys.brake) state.speed = 0;
+    if (!gasIn && Math.abs(state.speed) < 0.4 && !brakeIn) state.speed = 0;
     state.speed = THREE.MathUtils.clamp(state.speed, -9, maxSpeed);
-    const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    const steerTarget = (keys.left ? 1 : 0) - (keys.right ? 1 : 0) - (joy.mag > 0.08 ? joy.x : 0);
+    steerSmooth += (THREE.MathUtils.clamp(steerTarget, -1, 1) - steerSmooth) * Math.min(1, dt * 9);
+    const steer = steerSmooth;
     const steerPower = 1.55 * Math.min(1, Math.abs(state.speed) / 9) * (state.speed < 0 ? -1 : 1);
     state.heading += steer * steerPower * dt;
     const f = fwd(state.heading);
@@ -1083,7 +1458,7 @@ function animate() {
       state.speed *= 0.32;
     }
     for (const fl of flames) {
-      fl.visible = keys.nitro && keys.gas && state.speed > 4;
+      fl.visible = keys.nitro && gasIn > 0 && state.speed > 4;
       if (fl.visible) fl.scale.set(1, 0.8 + Math.random() * 0.8, 1);
     }
     if (engineOsc) {
@@ -1091,21 +1466,30 @@ function animate() {
       engineGain.gain.value = 0.026;
     }
 
+    }
     /* mission complete */
-    const mDist = Math.hypot(state.mission.x - player.position.x, state.mission.z - player.position.z);
-    if (mDist < 4.2) {
+    const mDist = Math.hypot(state.mission.x - pp().x, state.mission.z - pp().z);
+    const modeOk = state.missionType === "delivery" ? !state.onFoot : state.onFoot;
+    if (mDist < 4.2 && !modeOk && !state.modeHintCool) {
+      state.modeHintCool = 4;
+      popup(state.missionType === "delivery" ? "🛵 Ye mission gaadi se hoga!" : "🚶 Ye mission paidal hoga, gaadi se utro!", "#ffd76e");
+    }
+    state.modeHintCool = Math.max(0, (state.modeHintCool || 0) - dt);
+    if (mDist < 4.2 && modeOk) {
       state.deliveries++;
-      const reward = 200 + Math.floor(Math.random() * 3) * 50;
+      const reward = state.missionType === "delivery" ? 200 + Math.floor(Math.random() * 3) * 50 : 120;
       state.money += reward;
       state.time += 16;
-      popup(`🥟 DELIVERY! +₹${reward}  ⏰+16s`, "#a5ffb0");
+      popup(state.missionType === "package" ? `📦 PACKAGE MILA! +₹${reward}  ⏰+16s` :
+            state.missionType === "npc" ? `🤝 MULAKAAT HO GAYI! +₹${reward}  ⏰+16s` :
+            `🥟 DELIVERY! +₹${reward}  ⏰+16s`, "#a5ffb0");
       beep(784, 0.11); setTimeout(() => beep(1046, 0.11), 100); setTimeout(() => beep(1318, 0.18), 200);
       newMission();
     }
     /* coins */
     for (const c of coins) {
       if (!c.visible) continue;
-      if (Math.abs(c.position.x - player.position.x) < 2 && Math.abs(c.position.z - player.position.z) < 2) {
+      if (Math.abs(c.position.x - pp().x) < 2 && Math.abs(c.position.z - pp().z) < 2) {
         c.visible = false; state.coinCount++; state.money += 25;
         beep(1568, 0.09, "square", 0.08);
       }
@@ -1113,7 +1497,7 @@ function animate() {
     /* wanted decay */
     if (state.wanted > 0) {
       const nearestPolice = Math.min(...police.filter(p => p.active)
-        .map(p => p.mesh.position.distanceTo(player.position)), 999);
+        .map(p => p.mesh.position.distanceTo(pp())), 999);
       if (nearestPolice > 65) {
         state.wantedCool += dt;
         if (state.wantedCool > 9) {
@@ -1129,18 +1513,27 @@ function animate() {
   }
 
   /* player visuals */
-  player.rotation.y = state.heading;
+  if (!state.onFoot) player.rotation.y = state.heading;
   player.position.y = Math.abs(Math.sin(state.elapsed * 15)) * 0.02 * Math.min(1, Math.abs(state.speed) / 18);
-  const steerVis = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+  /* hero paidal animation: haath-pair swing */
+  hero.rotation.y = state.heroHeading;
+  {
+    const swing = Math.sin(state.walkPhase) * Math.min(1, Math.abs(state.heroSpeed) / 5) * 0.85;
+    const L = hero.userData.limbs;
+    L.armL.rotation.x = swing; L.armR.rotation.x = -swing;
+    L.legL.rotation.x = -swing; L.legR.rotation.x = swing;
+    hero.position.y = Math.abs(Math.sin(state.walkPhase)) * 0.07 * Math.min(1, Math.abs(state.heroSpeed) / 5);
+  }
+  const steerVis = steerSmooth;
   player.userData.body.rotation.z += ((steerVis * Math.min(1, Math.abs(state.speed) / 24) * 0.14) - player.userData.body.rotation.z) * Math.min(1, dt * 6);
   driver.rotation.z = Math.sin(state.elapsed * 5) * 0.06 - steerVis * 0.12;
-  for (const w of player.userData.wheels) w.rotation.x -= state.speed * dt / 0.35;
+  if (!state.onFoot) for (const w of player.userData.wheels) w.rotation.x -= state.speed * dt / 0.35;
 
   /* traffic */
   for (const car of traffic) {
     const u = car.userData;
     let sp = u.speed;
-    const dx = player.position.x - car.position.x, dz = player.position.z - car.position.z;
+    const dx = pp().x - car.position.x, dz = pp().z - car.position.z;
     const distP = Math.hypot(dx, dz);
     /* brake if player right ahead */
     const cf = fwd(car.rotation.y);
@@ -1153,7 +1546,13 @@ function animate() {
     if (car.position.x < -WORLD - 12) car.position.x = WORLD + 12;
     for (const w of u.wheels) w.rotation.x -= sp * dt / 0.37;
     if (playing && distP < 2.9) {
-      if (Math.abs(state.speed) > 6) {
+      if (state.onFoot && sp > 5) {
+        /* traffic ne paidal hero ko dhakka diya */
+        state.shake = 0.7; noiseBurst(0.25, 0.3, 300);
+        hero.position.x += (dx / (distP || 1)) * 3.2;
+        hero.position.z += (dz / (distP || 1)) * 3.2;
+        popup("💥 Gaadi ne dhakka diya!", "#ff9d9d");
+      } else if (!state.onFoot && Math.abs(state.speed) > 6) {
         state.shake = 0.8;
         noiseBurst(0.3, 0.35, 300);
         addWanted(1, "traffic thoka!");
@@ -1183,15 +1582,17 @@ function animate() {
     if (m.position.x < -WORLD) m.position.x = WORLD;
     m.position.y = Math.abs(Math.sin(state.elapsed * 7 + m.position.x)) * 0.09;
     m.rotation.y = ped.vertical ? (ped.dir > 0 ? Math.PI : 0) : (ped.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
-    const d = m.position.distanceTo(player.position);
-    if (playing && d < 7 && Math.abs(state.speed) > 9) {
-      /* dodge jump */
-      const side = ped.vertical ? Math.sign(m.position.x - player.position.x) || 1 : 0;
-      m.position.x += side * dt * 6;
-      if (!ped.vertical) m.position.z += (Math.sign(m.position.z - player.position.z) || 1) * dt * 6;
-      m.position.y = 0.55;
+    const d = m.position.distanceTo(pp());
+    const threatSpeed = state.onFoot ? Math.abs(state.heroSpeed) : Math.abs(state.speed);
+    if (playing && d < 9 && threatSpeed > (state.onFoot ? 7 : 9)) {
+      /* dar kar bhaago: player se door, side me */
+      const ax = (m.position.x - pp().x) / (d || 1), az = (m.position.z - pp().z) / (d || 1);
+      m.position.x += (ax * 0.7 - az * 0.7) * dt * 7.5;
+      m.position.z += (az * 0.7 + ax * 0.7) * dt * 7.5;
+      m.position.y = 0.4 + Math.abs(Math.sin(state.elapsed * 16 + m.position.x)) * 0.25;
+      m.rotation.y = Math.atan2(-ax, -az);
     }
-    if (playing && d < 1.7 && Math.abs(state.speed) > 5 && ped.cool <= 0) {
+    if (playing && !state.onFoot && d < 1.7 && Math.abs(state.speed) > 5 && ped.cool <= 0) {
       const f = fwd(state.heading);
       ped.fly = 1.1; ped.vx = f.x * 13; ped.vz = f.y * 13; ped.vy = 8.5;
       addWanted(1, "aadmi udaya!");
@@ -1202,8 +1603,8 @@ function animate() {
   /* police chase */
   for (const p of police) {
     if (!p.active) continue;
-    const dx = player.position.x - p.mesh.position.x;
-    const dz = player.position.z - p.mesh.position.z;
+    const dx = pp().x - p.mesh.position.x;
+    const dz = pp().z - p.mesh.position.z;
     const dist = Math.hypot(dx, dz);
     const targetHeading = Math.atan2(-dx, -dz);
     let diff = targetHeading - p.heading;
@@ -1221,8 +1622,9 @@ function animate() {
     const flash = Math.floor(state.elapsed * 5) % 2 === 0;
     p.mesh.userData.barR.material.color.setHex(flash ? 0xff2222 : 0x661111);
     p.mesh.userData.barB.material.color.setHex(flash ? 0x111166 : 0x2244ff);
-    if (playing && dist < 3.1 && Math.abs(state.speed) < 6.5) endGame(true);
-    else if (playing && dist < 2.6) {
+    const mySpeed = state.onFoot ? Math.abs(state.heroSpeed) : Math.abs(state.speed);
+    if (playing && dist < 3.1 && mySpeed < 6.5) endGame(true);
+    else if (playing && !state.onFoot && dist < 2.6) {
       state.shake = 0.6;
       state.speed *= 0.55;
       noiseBurst(0.2, 0.25, 380);
@@ -1230,36 +1632,54 @@ function animate() {
     }
   }
 
+  for (const w of oceanWaves) {
+    w.position.x = WORLD + 40 + (w.userData.phase * 13) - ((state.elapsed * 2.2 + w.userData.phase * 7) % 13);
+    w.material.opacity = 0.3 + Math.sin(state.elapsed * 1.6 + w.userData.phase) * 0.18;
+  }
   /* beacon + coins anim */
   beacon.userData.mark.rotation.y += dt * 2.4;
   beacon.userData.mark.position.y = 3.4 + Math.sin(state.elapsed * 3) * 0.35;
   beacon.userData.ring.scale.setScalar(1 + Math.sin(state.elapsed * 4) * 0.08);
   for (const c of coins) if (c.visible) c.rotation.z += dt * 3;
 
-  /* camera follow */
+  /* camera: drag se orbit, chhodne par dheere peeche */
   state.shake = Math.max(0, state.shake - dt * 1.7);
-  const f = fwd(state.heading);
-  const camDist = 10.5 + Math.abs(state.speed) * 0.09;
+  const f = fwd(activeHeading());
+  cam.idle += dt;
+  if (cam.dragId === null && state.mode === "playing" && cam.idle > 1.1) {
+    if (!state.onFoot) {
+      /* gaadi chale to camera peeche, speed zyada to jaldi */
+      const rate = Math.abs(state.speed) > 2 ? dt * 1.9 : dt * 0.35;
+      cam.heading = turnToward(cam.heading, state.heading, rate);
+      cam.pitch += (0.32 - cam.pitch) * Math.min(1, dt * 1.2);
+    } else if (joy.mag === 0 && Math.abs(state.heroSpeed) > 1) {
+      cam.heading = turnToward(cam.heading, state.heroHeading, dt * 1.6);
+      cam.pitch += (0.32 - cam.pitch) * Math.min(1, dt * 1.2);
+    }
+  }
+  const cf = fwd(cam.heading);
+  const camDist = state.onFoot ? 7.4 : 10.5 + Math.abs(state.speed) * 0.09;
   const camTarget = new THREE.Vector3(
-    player.position.x - f.x * camDist + (Math.random() - 0.5) * state.shake * 0.7,
-    5.1 + Math.abs(state.speed) * 0.03 + (Math.random() - 0.5) * state.shake * 0.5,
-    player.position.z - f.y * camDist);
+    pp().x - cf.x * camDist + (Math.random() - 0.5) * state.shake * 0.7,
+    1.4 + camDist * cam.pitch + (state.onFoot ? 0.4 : Math.abs(state.speed) * 0.02)
+      + (Math.random() - 0.5) * state.shake * 0.5,
+    pp().z - cf.y * camDist);
   if (state.mode === "menu") {
     const a = state.elapsed * 0.14;
-    camera.position.set(player.position.x + Math.cos(a) * 13, 5.5, player.position.z + Math.sin(a) * 13);
-    camera.lookAt(player.position.x, 1.4, player.position.z);
+    camera.position.set(ownAuto.position.x + Math.cos(a) * 13, 5.5, ownAuto.position.z + Math.sin(a) * 13);
+    camera.lookAt(ownAuto.position.x, 1.4, ownAuto.position.z);
   } else {
-    camera.position.lerp(camTarget, Math.min(1, dt * 4.2));
-    camera.lookAt(player.position.x + f.x * 7, 1.5, player.position.z + f.y * 7);
+    camera.position.lerp(camTarget, Math.min(1, dt * (cam.dragId !== null ? 14 : 5)));
+    camera.lookAt(pp().x + cf.x * 3.2, 1.55, pp().z + cf.y * 3.2);
   }
   const baseFov = camera.aspect > 1.35 ? 57 : 66;
-  const targetFov = baseFov + (keys.nitro && keys.gas && playing ? 8 : 0) + Math.max(0, Math.abs(state.speed) - 24) * 0.4;
+  const targetFov = baseFov + (keys.nitro && (keys.gas || joy.y > 0.3) && playing ? 8 : 0) + Math.max(0, Math.abs(state.speed) - 24) * 0.4;
   if (Math.abs(camera.fov - targetFov) > 0.05) {
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
   }
-  sun.position.set(player.position.x - 60, 80, player.position.z - 70);
-  sun.target.position.copy(player.position);
+  sun.position.set(pp().x - 60, 80, pp().z - 70);
+  sun.target.position.copy(pp());
 
   /* HUD */
   $("hud-money").textContent = state.money;
@@ -1273,8 +1693,8 @@ function animate() {
     let best = null, bestD = 16;
     for (const a of AGENTS) {
       a.mesh.position.y = Math.abs(Math.sin(state.elapsed * 2.2 + a.phase)) * 0.14;
-      const d = Math.hypot(a.x - player.position.x, a.z - player.position.z);
-      if (d < 30) a.mesh.rotation.y = Math.atan2(player.position.x - a.x, player.position.z - a.z) + Math.PI;
+      const d = Math.hypot(a.x - pp().x, a.z - pp().z);
+      if (d < 30) a.mesh.rotation.y = Math.atan2(pp().x - a.x, pp().z - a.z) + Math.PI;
       if (d < bestD) { bestD = d; best = a; }
     }
     nearAgent = best;
@@ -1286,12 +1706,22 @@ function animate() {
       tb.style.display = "none";
     }
     if (chatAgent) {
-      const d = Math.hypot(chatAgent.x - player.position.x, chatAgent.z - player.position.z);
+      const d = Math.hypot(chatAgent.x - pp().x, chatAgent.z - pp().z);
       if (d > 26) closeChat();
     }
   }
-  const mdx = state.mission.x - player.position.x, mdz = state.mission.z - player.position.z;
-  $("mission-dist").textContent = Math.round(Math.hypot(mdx, mdz)) + " m  •  " + Math.round(Math.abs(state.speed) * 3.6) + " km/h";
+  const mdx = state.mission.x - pp().x, mdz = state.mission.z - pp().z;
+  $("mission-dist").textContent = Math.round(Math.hypot(mdx, mdz)) + " m  •  " +
+    (state.onFoot ? Math.round(Math.abs(state.heroSpeed) * 3.6) + " km/h 🚶" : Math.round(Math.abs(state.speed) * 3.6) + " km/h 🚗");
+  /* enter/exit button kab dikhe */
+  {
+    const eb = $("btn-enter");
+    if (playing && state.onFoot && nearestVehicle()) {
+      eb.style.display = "block"; eb.textContent = "🚗 BAITHO (E)";
+    } else if (playing && !state.onFoot) {
+      eb.style.display = "block"; eb.textContent = "🚪 UTRO (E)";
+    } else eb.style.display = "none";
+  }
   const worldAng = Math.atan2(mdx, -mdz);
   const rel = worldAng - Math.atan2(f.x, -f.y);
   $("mission-arrow").style.transform = `rotate(${rel}rad)`;
@@ -1310,6 +1740,18 @@ addEventListener("resize", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && engineGain) engineGain.gain.value = 0;
 });
+</script>
+<script>
+// Telegram Mini App: bot ke andar khule to fullscreen + ready
+try {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData) {
+    tg.ready(); tg.expand();
+    if (tg.requestFullscreen) { try { tg.requestFullscreen(); } catch(e){} }
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    window.__tg = tg;
+  }
+} catch(e) {}
 </script>
 </body>
 </html>
