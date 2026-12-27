@@ -17,3 +17,8 @@
 - Building varied: chhat rim rang, chhat kamra; spawn chauraaha ke paas (4.6,15.5); minimap me district zone rang + PARK/BAZAAR label.
 - Draw call seema ke liye texture cache: board, leaf, shop front 16 se 8, SIGNS 12 se 6, facade 8 se 5, district taar ek LineSegments, door gaadi culling 155m.
 - Mission wapas nahi laya gaya (Abhishek ka order).
+
+## 27 Dec 2026 — OSM layout + realistic vehicle
+- Lajpat Nagar (Delhi) asal layout: 173 sadak, 434 building footprint, 46 park, scale 0.62, purane district ke uttar me, spawn Feroze Gandhi Road. Data embed 56 KB. Attribution start screen par.
+- Vehicle detail: car door line/handle, wheel arch, sheesha dhalaan, fog lamp, exhaust, contact shadow, dhool paint; bike mirror/indicator/chain/rear mudguard; auto seat back/meter/curtain. Wheel rim spoke + tread.
+- Headless draw call OSM area me 92-96, error none. Phone FPS NOT TESTED.
