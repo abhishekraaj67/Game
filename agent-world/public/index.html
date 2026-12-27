@@ -53,10 +53,10 @@
 </div>
 <div class="hud plate" id="speedo"><div class="num" id="speed">0</div><div class="unit">KM/H</div></div>
 <div class="hud" id="msg"></div>
-<div class="hud plate" id="help">⬆️⬇️⬅️➡️ / WASD chalao · Space handbrake · R track par wapas</div>
+<div class="hud plate" id="help">⬆️⬇️⬅️➡️ / WASD chalao · Space handbrake · R track par wapas · 🚀 Speed UNLIMITED!</div>
 <div class="hud plate" id="panel">
   <h1 id="panelTitle">🏎️ Racing Game 3D</h1>
-  <p id="panelText">3 lap ki race — 4 gaadiyon ko harao!</p>
+  <p id="panelText">3 lap ki race — 4 gaadiyon ko harao!<br>🚀 Speed UNLIMITED — dabaye rakho, badhti jayegi!</p>
   <button class="btn" id="startBtn">🏁 Race Shuru</button>
 </div>
 <div class="hud" id="touch">
@@ -385,8 +385,8 @@ function resetPlayer() {
   player.speed = Math.min(player.speed, 8);
 }
 
-/* ============ Chalana ============ */
-var MAX_SPEED = 52;
+/* ============ Chalana — SPEED UNLIMITED 🚀 ============ */
+var BASE_SPEED = 52;   /* sirf AI/steering ke hisaab ke liye, player par koi limit nahi */
 function drivePlayer(dt) {
   var gas = keys["arrowup"] || keys["w"];
   var brake = keys["arrowdown"] || keys["s"];
@@ -397,18 +397,21 @@ function drivePlayer(dt) {
   var s = samples[nearestSample(player.pos)];
   var lateral = player.pos.clone().sub(s.p).dot(s.side);
   var offTrack = Math.abs(lateral) > ROAD_W / 2;
-  var top = offTrack ? MAX_SPEED * 0.42 : MAX_SPEED;
 
-  if (gas) player.speed += 26 * dt * (1 - player.speed / (MAX_SPEED * 1.15));
-  if (brake) player.speed -= (player.speed > 0.5 ? 42 : 14) * dt;
+  /* Unlimited: dabaye rakho to speed badhti hi jayegi, koi top limit nahi.
+     Tez hone par acceleration aur badhta hai — rocket jaisa feel. */
+  if (gas) player.speed += (30 + Math.abs(player.speed) * 0.55) * dt;
+  if (brake) player.speed -= (player.speed > 0.5 ? 60 + Math.abs(player.speed) * 0.8 : 14) * dt;
   if (hand) player.speed -= player.speed * 2.2 * dt;
-  player.speed -= player.speed * (offTrack ? 0.9 : 0.22) * dt;
-  player.speed = Math.max(-12, Math.min(top, player.speed));
+  if (!gas) player.speed -= player.speed * (offTrack ? 0.55 : 0.06) * dt;
+  if (offTrack && gas) player.speed -= player.speed * 0.18 * dt;  /* ghaas par halka ghisna, rukna nahi */
+  player.speed = Math.max(-12, player.speed);   /* aage koi limit nahi 🚀 */
 
   var steer = (left ? 1 : 0) - (right ? 1 : 0);
   var grip = Math.min(1, Math.abs(player.speed) / 14);
-  player.heading += steer * 1.85 * grip * dt * (player.speed < 0 ? -1 : 1) *
-    (1 - Math.min(0.45, Math.abs(player.speed) / MAX_SPEED * 0.45));
+  /* Bahut tez par steering halka sa kam, par kabhi band nahi */
+  var steerScale = 1 / (1 + Math.abs(player.speed) / 220);
+  player.heading += steer * 1.95 * grip * steerScale * dt * (player.speed < 0 ? -1 : 1);
 
   player.pos.x += Math.sin(player.heading) * player.speed * dt;
   player.pos.z += Math.cos(player.heading) * player.speed * dt;
@@ -418,7 +421,7 @@ function drivePlayer(dt) {
   var limit = ROAD_W / 2 + 3.4;
   if (Math.abs(lat2) > limit) {
     player.pos.addScaledVector(s2.side, Math.sign(lat2) * (limit - Math.abs(lat2)));
-    player.speed *= 0.72;
+    player.speed -= player.speed * 0.7 * dt;   /* kinare ghisna, speed ekdum khatam nahi */
   }
 }
 
@@ -437,11 +440,13 @@ function driveAI(r, dt) {
   r.heading += Math.max(-1.9 * dt, Math.min(1.9 * dt, diff * 3.2 * dt));
 
   var curveAhead = Math.abs(diff);
-  var top = MAX_SPEED * r.def.skill * (curveAhead > 0.35 ? 0.62 : curveAhead > 0.18 ? 0.8 : 1);
+  /* AI bhi unlimited tez — player jitna tez, AI utna hi peeche padega, race bani rahegi */
+  var chase = Math.max(BASE_SPEED, Math.abs(player.speed) * (0.92 + r.def.skill * 0.12));
+  var top = chase * r.def.skill * 1.06 * (curveAhead > 0.35 ? 0.72 : curveAhead > 0.18 ? 0.88 : 1);
   var gap = player.progress - r.progress;
-  top *= 1 + Math.max(-0.045, Math.min(0.06, gap / 2600));
-  if (r.speed < top) r.speed = Math.min(top, r.speed + 23 * dt);
-  else r.speed = Math.max(top, r.speed - 34 * dt);
+  top *= 1 + Math.max(-0.06, Math.min(0.14, gap / 1600));
+  if (r.speed < top) r.speed = Math.min(top, r.speed + (26 + Math.abs(r.speed) * 0.5) * dt);
+  else r.speed = Math.max(top, r.speed - (40 + Math.abs(r.speed) * 0.7) * dt);
 
   r.pos.x += Math.sin(r.heading) * r.speed * dt;
   r.pos.z += Math.cos(r.heading) * r.speed * dt;
@@ -524,7 +529,8 @@ function animate(now) {
 
   if (state === "race") {
     raceTime += rawDt;
-    var steps = Math.max(1, Math.ceil(rawDt / 0.033));
+    var steps = Math.max(1, Math.ceil(rawDt / 0.033),
+      Math.ceil(Math.abs(player.speed) * rawDt / 3));   /* tez speed par bhi gaadi track se bahar na nikle */
     var stepDt = rawDt / steps;
     for (var st = 0; st < steps && state === "race"; st++) {
       drivePlayer(stepDt);
@@ -546,11 +552,19 @@ function animate(now) {
     r.wheels.forEach(function (w) { w.rotation.x += r.speed * dt / 0.46; });
   });
 
+  /* Speed badhe to camera peeche + FOV chauda — rocket feel 🚀 */
+  var spdKmh = Math.abs(player.speed) * 3.6;
+  var camDist = 13.5 + Math.min(16, spdKmh / 55);
   var back = new THREE.Vector3(
-    player.pos.x - Math.sin(player.heading) * 13.5,
-    6.2,
-    player.pos.z - Math.cos(player.heading) * 13.5);
-  camPos.lerp(back, state === "menu" ? 0.02 : Math.min(1, dt * 4.2));
+    player.pos.x - Math.sin(player.heading) * camDist,
+    6.2 + Math.min(4, spdKmh / 160),
+    player.pos.z - Math.cos(player.heading) * camDist);
+  camPos.lerp(back, state === "menu" ? 0.02 : Math.min(1, dt * (4.2 + spdKmh / 90)));
+  var wantFov = 62 + Math.min(34, spdKmh / 28);
+  if (Math.abs(camera.fov - wantFov) > 0.1) {
+    camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 3);
+    camera.updateProjectionMatrix();
+  }
   camera.position.copy(camPos);
   camera.lookAt(player.pos.x + Math.sin(player.heading) * 9, 1.6,
                 player.pos.z + Math.cos(player.heading) * 9);
@@ -561,7 +575,8 @@ function animate(now) {
   el("pos").textContent = rankOf(player);
   el("lap").textContent = Math.max(1, Math.min(player.lap, TOTAL_LAPS));
   el("clock").textContent = fmt(raceTime);
-  el("speed").textContent = Math.round(Math.abs(player.speed) * 3.6);
+  el("speed").textContent = Math.round(spdKmh);
+  el("speed").style.color = spdKmh > 600 ? "#ff5d5d" : spdKmh > 300 ? "#ffd166" : "#fff";
 
   renderer.render(scene, camera);
 }
