@@ -383,7 +383,9 @@ function tileTex(base = "#d9cdb2", grout = "#8f8672", size = 256, tiles = 4, rep
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+let _leafTexCache = null;
 function leafTex() {
+  if (_leafTexCache) return _leafTexCache;
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const g = c.getContext("2d"); g.clearRect(0, 0, 256, 256);
   const cols = ["#3f6b2e", "#527f3a", "#67964a", "#2f5524", "#7fae56"];
@@ -397,6 +399,7 @@ function leafTex() {
     g.restore();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  _leafTexCache = t;
   return t;
 }
 function glowSprite(color, scale, opacity = 0.5) {
@@ -433,12 +436,9 @@ function signTexture(text, bg, fg) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const SIGNS = [   /* muted board, original naam — neon band */
-  signTexture("CHAI POINT", "#3d2c22", "#f2e4c8"), signTexture("SAMOSA BHANDAR", "#4a3226", "#f5e9d0"),
-  signTexture("HOTEL PALM", "#33424e", "#eef2f0"), signTexture("DHABA", "#5a3a28", "#f7ecd4"),
-  signTexture("CAFE", "#2e4038", "#eef2ec"), signTexture("MOBILE REPAIR", "#2c3a4a", "#e8eef4"),
+const SIGNS = [   /* muted board, original naam — neon band (6 texture, draw call kam) */
+  signTexture("CHAI POINT", "#3d2c22", "#f2e4c8"), signTexture("HOTEL PALM", "#33424e", "#eef2f0"),
   signTexture("KIRANA STORE", "#4e3b2a", "#f5ecd8"), signTexture("GARAGE", "#37424a", "#e8ecec"),
-  signTexture("CINEMA", "#4a3436", "#f2e6e2"), signTexture("GENERAL STORE", "#3a4234", "#eef0e4"),
   signTexture("MOHALLA BAZAAR", "#54402c", "#f7eeda"), signTexture("MEDICAL STORE", "#2e4a42", "#eaf2ee"),
 ];
 
@@ -557,16 +557,16 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88,
       emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 });
   }
-  const facades = [   /* grounded Indian sheher rang — style guide */
+  const facades = [   /* grounded Indian sheher rang — style guide (5 texture, draw call kam) */
     facade("#D8D1C4", "#ffe9b8"), facade("#C6B69D", "#ffe9b8"), facade("#A7A39B", "#ffe9b8"),
-    facade("#A96850", "#ffe9b8"), facade("#405D75", "#ffe9b8"), facade("#C6B69D", "#ffe9b8"),
-    facade("#D8D1C4", "#ffe9b8"), facade("#A96850", "#ffe9b8"),
+    facade("#A96850", "#ffe9b8"), facade("#405D75", "#ffe9b8"),
   ];
   const roofMat = new THREE.MeshStandardMaterial({ map: noiseTex("#5c4450", ["#4a3642", "#6e5462"], 128, 4), roughness: 1 });
 
   for (let bx = 0; bx < ROADS.length - 1; bx++) for (let bz = 0; bz < ROADS.length - 1; bz++) {
     const cx = (ROADS[bx] + ROADS[bx + 1]) / 2, cz = (ROADS[bz] + ROADS[bz + 1]) / 2;
     for (const [ox, oz] of [[-17, -17], [17, -17], [-17, 17], [17, 17]]) {
+      if (bx === 1 && bz === 1 && ox === -17 && oz === -17) continue;   /* Mohalla Park plot (Phase 2) */
       if (Math.random() < 0.12) continue;   /* khaali plot / park */
       const w = 20 + Math.random() * 9, d = 20 + Math.random() * 9;
       const h = 9 + Math.random() * 26;
@@ -575,8 +575,14 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
       b.position.set(cx + ox, h / 2, cz + oz);
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
-      const rim = box(w + 0.5, 0.55, d + 0.5, 0xcfc4b2, cx + ox, h + 0.2, cz + oz, 0.9);
+      const rim = box(w + 0.5, 0.55, d + 0.5,
+        [0xcfc4b2, 0xA96850, 0x85827C, 0xC6B69D][(Math.random() * 4) | 0], cx + ox, h + 0.2, cz + oz, 0.9);
       scene.add(rim);
+      if (Math.random() < 0.4) {   /* chhat par chhota kamra — silhouette varied */
+        const room = box(w * 0.34, 2.1, d * 0.34, 0xD8D1C4,
+          cx + ox + (Math.random() - 0.5) * w * 0.4, h + 1.25, cz + oz + (Math.random() - 0.5) * d * 0.4, 0.95);
+        scene.add(room);
+      }
       if (Math.random() < 0.45) {
         const tank = cyl(1.15, 1.15, 1.7, 0x22222c, cx + ox + (Math.random() - 0.5) * w * 0.5, h + 1.3, cz + oz + (Math.random() - 0.5) * d * 0.5, 12);
         scene.add(tank);
@@ -1204,8 +1210,11 @@ function makeBike(color = 0xc23a2a) {
       const body = new THREE.Mesh(new THREE.BoxGeometry(depth, h, w), sideMat);
       body.position.set(x, h / 2, z); body.castShadow = true; body.receiveShadow = true;
       scene.add(body);
-      const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-        shopTexture(SHOPS[si % SHOPS.length], h > 11 ? 3 : 2, si % 2));
+      if (!window.__shopMats) window.__shopMats = [];
+      const shopKey = si % 8;
+      if (!window.__shopMats[shopKey])
+        window.__shopMats[shopKey] = shopTexture(SHOPS[shopKey], shopKey % 3 === 0 ? 3 : 2, shopKey % 2);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), window.__shopMats[shopKey]);
       front.position.set(side * (ROAD_W / 2 + 2.55), h / 2, z);
       front.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       front.receiveShadow = true;
@@ -1228,7 +1237,7 @@ function makeBike(color = 0xc23a2a) {
   /* divider (beech me gap, gaadi ghum sake) + kaala-peela patti */
   const divMat = new THREE.MeshStandardMaterial({ color: 0xA7A39B, roughness: 0.95 });
   const stripeMat = new THREE.MeshBasicMaterial({ color: 0xE6AD42 });
-  for (const [z0, len] of [[-44, 26], [-8, 20], [26, 30]]) {
+  for (const [z0, len] of [[-52, 34], [18, 34]])   /* chauraaha (z=0) aur zebra (z=13) par gap */ {
     const div = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, len), divMat);
     div.position.set(0, 0.21, z0 + len / 2); div.castShadow = true; div.receiveShadow = true;
     scene.add(div);
@@ -1359,6 +1368,403 @@ function makeBike(color = 0xc23a2a) {
     const auto = makeAuto();
     auto.position.set(x, 0, z); auto.rotation.y = h;
     parkedCars.push({ mesh: auto, heading: h, name: "auto" });
+  }
+}
+
+/* ================= PHASE 2: ek polished Indian district =================
+   Commercial bazaar (x=0, benchmark gali) + Mohalla Chauraaha (0,0, traffic light)
+   + Shanti Nagar residential gali (x=-80) + Udyog Nagar industrial (x=80)
+   + Mohalla Park (-57,-57) + highway connection (z=80 purab ki taraf).
+   Sab static hai, Phase 1 merge me jud jata hai; traffic light lamp instanced dynamic. */
+{
+  const free = (x, z, hw, hd) => !colliders.some(c =>
+    x + hw > c.minX - 0.4 && x - hw < c.maxX + 0.4 && z + hd > c.minZ - 0.4 && z - hd < c.maxZ + 0.4);
+  const _boardCache = new Map();
+  function boardTex(line1, line2, bg = "#202326", fg = "#F2F0E9", accent = "#E6AD42") {
+    const cacheKey = line1 + "|" + line2 + "|" + bg;
+    if (_boardCache.has(cacheKey)) return _boardCache.get(cacheKey);
+    const c = document.createElement("canvas"); c.width = 512; c.height = 144;
+    const g = c.getContext("2d");
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 144);
+    g.fillStyle = accent; g.fillRect(0, 0, 512, 10); g.fillRect(0, 134, 512, 10);
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "800 46px system-ui, sans-serif"; g.fillText(line1, 256, line2 ? 52 : 72);
+    if (line2) { g.font = "600 30px system-ui, sans-serif"; g.globalAlpha = 0.88; g.fillText(line2, 256, 102); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    _boardCache.set(cacheKey, t);
+    return t;
+  }
+  function board(line1, line2, x, z, rotY, w = 6.4, y = 3.1, bg, fg, accent) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.281),
+      new THREE.MeshBasicMaterial({ map: boardTex(line1, line2, bg, fg, accent), side: THREE.DoubleSide }));
+    p.position.set(x, y, z); p.rotation.y = rotY; scene.add(p);
+    for (const s of [-1, 1]) {
+      const post = cyl(0.06, 0.06, y, 0x3a3f45, x + Math.cos(rotY) * s * w * 0.38, y / 2,
+        z - Math.sin(rotY) * s * w * 0.38, 8);
+      post.castShadow = false; scene.add(post);
+    }
+    return p;
+  }
+  const leafMatD = new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.42,
+    side: THREE.DoubleSide, roughness: 0.95 });
+  function tree(x, z, sc = 1) {
+    const trunk = cyl(0.13 * sc, 0.24 * sc, 3.3 * sc, 0x5c4632, x, 1.65 * sc, z, 8);
+    scene.add(trunk);
+    for (let k = 0; k < 3; k++) {
+      const crown = new THREE.Mesh(new THREE.PlaneGeometry(4.6 * sc, 4.2 * sc), leafMatD);
+      crown.position.set(x, 4.4 * sc, z); crown.rotation.y = k * Math.PI / 3 + x * 0.1;
+      crown.castShadow = true; scene.add(crown);
+    }
+  }
+  function bench(x, z, rotY) {
+    const seat = box(1.9, 0.09, 0.55, 0x6a563e, x, 0.55, z, 0.9);
+    seat.rotation.y = rotY; seat.castShadow = false; scene.add(seat);
+    for (const s of [-0.75, 0.75]) {
+      const leg = box(0.12, 0.55, 0.5, 0x4c4a46,
+        x + Math.cos(rotY) * s, 0.27, z - Math.sin(rotY) * s, 0.9);
+      leg.rotation.y = rotY; leg.castShadow = false; scene.add(leg);
+    }
+  }
+  function dustbin(x, z) {
+    const b = cyl(0.3, 0.26, 0.75, 0x3e5e54, x, 0.38, z, 10);
+    b.castShadow = false; scene.add(b);
+  }
+  const _wirePts = [];
+  function wires(x, z0, z1, vertical = true) {
+    const pts = _wirePts;
+    for (let z = z0; z < z1; z += 14) for (const off of [-0.7, 0, 0.7]) {
+      let py = 6.9;
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6, ny = 6.9 - Math.sin(t * Math.PI) * 0.55;
+        if (vertical) pts.push(x + off, py, z + (k - 1) * 14 / 6, x + off, ny, z + k * 14 / 6);
+        else pts.push(z + (k - 1) * 14 / 6, py, x + off, z + k * 14 / 6, ny, x + off);
+        py = ny;
+      }
+    }
+  }
+  function flushWires() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(_wirePts, 3));
+    scene.add(new THREE.LineSegments(geo,
+      new THREE.LineBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: 0.7 })));
+  }
+  function poleRow(x, z0, z1) {
+    for (let z = z0; z <= z1; z += 14) {
+      const p = cyl(0.09, 0.12, 7.4, 0x5c564c, x, 3.7, z, 8); p.castShadow = false; scene.add(p);
+      const arm = box(1.7, 0.09, 0.09, 0x5c564c, x, 6.9, z, 0.9); arm.castShadow = false; scene.add(arm);
+    }
+    wires(x, z0, z1, true);
+  }
+
+  /* ---- Mohalla Chauraaha (0,0): traffic light, zebra chaaro taraf, stop line ---- */
+  {
+    const zebraMat = new THREE.MeshBasicMaterial({ color: 0xE8E5DC });
+    for (const [cx, cz, horiz] of [[0, -11.5, false], [0, 11.5, false], [-11.5, 0, true], [11.5, 0, true]]) {
+      for (let i = 0; i < 9; i++) {
+        const s = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? 3.2 : 1.05, horiz ? 1.05 : 3.2), zebraMat);
+        s.rotation.x = -Math.PI / 2;
+        s.position.set(horiz ? cx : cx - 5.2 + i * 1.3, 0.04, horiz ? cz - 5.2 + i * 1.3 : cz);
+        scene.add(s);
+      }
+      const stop = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? 0.45 : 6.4, horiz ? 6.4 : 0.45), zebraMat);
+      stop.rotation.x = -Math.PI / 2;
+      stop.position.set(horiz ? cx + Math.sign(cx) * 2.6 : cx - 3.4, 0.04,
+        horiz ? cz - 3.4 : cz + Math.sign(cz) * 2.6);
+      scene.add(stop);
+    }
+    for (const [cx, cz] of [[-9.8, -9.8], [9.8, -9.8], [-9.8, 9.8], [9.8, 9.8]]) {
+      const ramp = box(2.4, 0.14, 2.4, 0x85827C, cx, 0.07, cz, 1);
+      ramp.castShadow = false; scene.add(ramp);
+      dustbin(cx + Math.sign(cx) * 0.8, cz - Math.sign(cz) * 0.8);
+    }
+    /* traffic light: khambha/head merged static, lamp instanced dynamic (6 draw call) */
+    const heads = [   /* [x, z, facingX, facingZ, axis] */
+      [9.8, 9.8, 0, -1, "ns"], [-9.8, -9.8, 0, 1, "ns"],
+      [9.8, -9.8, -1, 0, "ew"], [-9.8, 9.8, 1, 0, "ew"]];
+    const lampSpots = { ns: [[], [], []], ew: [[], [], []] };
+    for (const [x, z, fx, fz, axis] of heads) {
+      const pole = cyl(0.08, 0.1, 5.4, 0x2e343a, x, 2.7, z, 8); scene.add(pole);
+      const hx = x + fx * 0.55, hz = z + fz * 0.55;
+      const head = box(fx ? 0.34 : 0.52, 1.25, fz ? 0.34 : 0.52, 0x1c1e24, hx, 4.45, hz, 0.6);
+      scene.add(head);
+      for (let i = 0; i < 3; i++) {
+        const dim = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8),
+          new THREE.MeshBasicMaterial({ color: [0x3a1512, 0x3a2c10, 0x123a22][i] }));
+        dim.position.set(hx + fx * 0.2, 4.85 - i * 0.4, hz + fz * 0.2); scene.add(dim);
+        lampSpots[axis][i].push([hx + fx * 0.21, 4.85 - i * 0.4, hz + fz * 0.21]);
+      }
+    }
+    const lampMeshes = {};
+    for (const axis of ["ns", "ew"]) {
+      lampMeshes[axis] = lampSpots[axis].map((spots, i) => {
+        const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.145, 10, 8),
+          new THREE.MeshBasicMaterial({ color: [0xe23b2e, 0xf2b02e, 0x2ecc71][i] }), spots.length);
+        const m4 = new THREE.Matrix4();
+        spots.forEach(([x, y, z], k) => { m4.identity(); m4.setPosition(x, y, z); im.setMatrixAt(k, m4); });
+        scene.add(im); return im;
+      });
+    }
+    window.__traffic = { lampMeshes, phase: "" };
+    window.__districtUpdate = (dt, elapsed) => {
+      const t = elapsed % 12;
+      const phase = t < 5 ? "nsG" : t < 6 ? "nsY" : t < 11 ? "ewG" : "ewY";
+      if (phase === window.__traffic.phase) return;
+      window.__traffic.phase = phase;
+      const on = { ns: [phase.startsWith("ew"), phase === "nsY", phase === "nsG"],
+                   ew: [phase.startsWith("ns"), phase === "ewY", phase === "ewG"] };
+      for (const axis of ["ns", "ew"]) lampMeshes[axis].forEach((im, i) => im.visible = on[axis][i]);
+    };
+    board("मोहल्ला चौराहा", "MOHALLA CHAURAHA", 12.6, -12.6, -Math.PI / 4, 6.8, 3.2);
+    /* bus stop dono taraf */
+    for (const [x, z, rotY] of [[10.6, 24, -Math.PI / 2], [-10.6, -24, Math.PI / 2]]) {
+      for (const s of [-1.7, 1.7]) {
+        const p = cyl(0.06, 0.06, 2.6, 0x3a3f45,
+          x + Math.cos(rotY) * s, 1.3, z - Math.sin(rotY) * s, 8);
+        p.castShadow = false; scene.add(p);
+      }
+      const roof = box(4.2, 0.1, 1.7, 0x405D75, x, 2.65, z, 0.7);
+      roof.rotation.y = rotY; scene.add(roof);
+      bench(x, z, rotY);
+      board("बस स्टॉप", "BUS STOP", x, z + (rotY < 0 ? 2.6 : -2.6), rotY, 2.6, 2.2, "#405D75");
+    }
+    /* district entry arch bazaar ke dakshin kinare */
+    for (const s of [-1, 1]) {
+      const p = box(0.55, 6.4, 0.55, 0xA96850, s * 9.6, 3.2, 63, 0.9); scene.add(p);
+    }
+    const beam = box(20, 0.5, 0.5, 0x565653, 0, 6.2, 63, 0.8); scene.add(beam);
+    board("प्रोजेक्ट अर्बन", "PROJECT URBAN DISTRICT", 0, 63, 0, 11, 5.2);
+  }
+
+  /* ---- Shanti Nagar residential gali (x=-80) ---- */
+  {
+    function houseFront(wall, door, floors) {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = wall; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1600; i++) {
+        g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(60,48,36,0.07)";
+        g.fillRect(Math.random() * 256, Math.random() * 256, 2.5, 2.5);
+      }
+      g.fillStyle = "rgba(84,72,58,0.6)"; g.fillRect(0, 0, 256, 12);
+      for (let f = 0; f < floors; f++) {
+        const fy = 22 + f * 62;
+        g.fillStyle = "rgba(70,58,44,0.35)"; g.fillRect(0, fy + 52, 256, 4);
+        for (const x of [34, 108, 182]) {
+          g.fillStyle = "#4c4238"; g.fillRect(x - 3, fy, 46, 50);
+          const wg = g.createLinearGradient(x, fy, x + 40, fy + 44);
+          wg.addColorStop(0, "#8aa4b4"); wg.addColorStop(1, "#33424e");
+          g.fillStyle = wg; g.fillRect(x, fy + 3, 40, 44);
+          if (Math.random() < 0.5) { g.fillStyle = "rgba(238,230,214,0.9)"; g.fillRect(x + 2, fy + 5, 17, 40); }
+          g.fillStyle = "rgba(30,28,26,0.9)"; g.fillRect(x + 19, fy + 3, 3, 44);
+          g.strokeStyle = "rgba(52,46,40,0.8)"; g.lineWidth = 2.5;
+          for (let rx = x - 6; rx < x + 46; rx += 10) { g.beginPath(); g.moveTo(rx, fy + 38); g.lineTo(rx, fy + 52); g.stroke(); }
+          if (Math.random() < 0.4) { g.fillStyle = "#c8ccd0"; g.fillRect(x + 24, fy + 54, 22, 14);
+            g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 27, fy + 58, 16, 2); }
+        }
+      }
+      const gy = 256 - 62;
+      g.fillStyle = door; g.fillRect(104, gy, 48, 62);
+      g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(110, gy + 6, 36, 22);
+      g.fillStyle = "#f5eeda"; g.font = "700 15px system-ui, sans-serif";
+      g.textAlign = "center"; g.fillText("घर", 128, gy - 8);
+      for (const x of [30, 186]) {
+        g.fillStyle = "#4c4238"; g.fillRect(x, gy + 8, 40, 38);
+        g.fillStyle = "#46586a"; g.fillRect(x + 3, gy + 11, 34, 32);
+      }
+      g.fillStyle = "rgba(52,46,40,0.85)"; g.fillRect(0, 250, 256, 6);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+    }
+    const houseMats = [houseFront("#D8D1C4", "#5a3a28", 2), houseFront("#C6B69D", "#2e4038", 3),
+      houseFront("#A96850", "#3d2c22", 2)];
+    const wallCols = [0xD8D1C4, 0xC6B69D, 0xA96850, 0xA7A39B];
+    let hi = 0;
+    for (const side of [-1, 1]) for (let z = -48; z <= 48; z += 16, hi++) {
+      const x = -80 + side * 14, h = 7 + (hi % 3) * 1.8;
+      if (!free(x, z, 3.6, 7.2)) continue;
+      const body = box(7, h, 14, wallCols[hi % 4], x, h / 2, z, 0.95); scene.add(body);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(14, h), houseMats[hi % 3]);
+      front.position.set(-80 + side * 10.45, h / 2, z);
+      front.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      front.receiveShadow = true; scene.add(front);
+      const rim = box(7.5, 0.5, 14.5, 0xcfc4b2, x, h + 0.2, z, 0.9); scene.add(rim);
+      const tank = cyl(0.8, 0.8, 1.25, 0x2e343a, x + side * 1.4, h + 1.05, z - 4, 12); scene.add(tank);
+      const step = box(1.4, 0.18, 3.2, 0x85827C, -80 + side * 9.9, 0.09, z, 1);
+      step.castShadow = false; scene.add(step);
+      colliders.push({ minX: x - 3.5, maxX: x + 3.5, minZ: z - 7, maxZ: z + 7 });
+    }
+    for (const side of [-1, 1]) {
+      const drain = box(0.5, 0.05, 124, 0x4c4a46, -80 + side * 7.85, 0.045, 0, 1);
+      drain.castShadow = false; scene.add(drain);
+      poleRow(-80 + side * 9.9, -56, 56);
+    }
+    for (let i = 0; i < 8; i++) {
+      const mh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 18),
+        new THREE.MeshStandardMaterial({ color: 0x565653, roughness: 0.7, metalness: 0.4 }));
+      mh.rotation.x = -Math.PI / 2;
+      mh.position.set(-80 + (i % 2 ? 4.6 : -4.6), 0.045, -49 + i * 14);
+      scene.add(mh);
+    }
+    for (const bz of [-32, 32]) {
+      const bump = box(ROAD_W - 1.6, 0.22, 0.9, 0x3c3a38, -80, 0.11, bz, 0.95);
+      bump.castShadow = false; scene.add(bump);
+      for (let i = 0; i < 5; i++) {
+        const paint = box(1.5, 0.05, 0.92, 0xE8E5DC, -85.4 + i * 2.7, 0.24, bz, 0.9);
+        paint.castShadow = false; scene.add(paint);
+      }
+    }
+    for (const [x, z] of [[-89.8, -40], [-70.2, -24], [-89.8, 8], [-70.2, 40], [-89.8, 56]])
+      if (free(x, z, 1, 1)) tree(x, z, 0.95);
+    bench(-70.4, -8, -Math.PI / 2); dustbin(-89.6, 24); dustbin(-70.4, -40);
+    board("शांति नगर", "SHANTI NAGAR GALI", -80, 62, 0, 7, 3.2, "#2e4038");
+    board("शांति नगर", "SHANTI NAGAR GALI", -80, -62, Math.PI, 7, 3.2, "#2e4038");
+  }
+
+  /* ---- Udyog Nagar industrial (x=80) ---- */
+  {
+    function shedFront(name, sub, wall, band) {
+      const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = wall; g.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.04)" : "rgba(40,36,30,0.09)";
+        g.fillRect(Math.random() * 512, Math.random() * 256, 3, 3);
+      }
+      g.fillStyle = band; g.fillRect(0, 0, 512, 52);
+      g.fillStyle = "#F2F0E9"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "800 34px system-ui, sans-serif"; g.fillText(name, 256, 20);
+      g.font = "600 20px system-ui, sans-serif"; g.globalAlpha = 0.9; g.fillText(sub, 256, 42); g.globalAlpha = 1;
+      for (let x = 24; x < 480; x += 58) { g.fillStyle = "#33424e"; g.fillRect(x, 64, 42, 26); }
+      g.fillStyle = "#7d838a"; g.fillRect(126, 104, 260, 146);           /* bada shutter */
+      for (let y = 112; y < 246; y += 14) { g.fillStyle = "rgba(40,44,50,0.55)"; g.fillRect(126, y, 260, 4);
+        g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(126, y + 4, 260, 2); }
+      g.fillStyle = "#5c626a"; g.fillRect(226, 228, 60, 12);
+      g.fillStyle = "#4c4238"; g.fillRect(36, 150, 52, 100);             /* chhota darwaza */
+      g.fillStyle = "#E6AD42"; g.fillRect(420, 150, 56, 40);
+      g.fillStyle = "#202326"; g.font = "800 19px system-ui, sans-serif"; g.fillText("UNIT", 448, 171);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    }
+    const shedMats = [shedFront("अर्बन स्टील वर्क्स", "URBAN STEEL WORKS", "#A7A39B", "#37424a"),
+      shedFront("पैकिंग यूनिट", "PACKING UNIT 4", "#C6B69D", "#54402c"),
+      shedFront("ऑटो पार्ट्स गोदाम", "AUTO PARTS GODOWN", "#D8D1C4", "#405D75")];
+    let si2 = 0;
+    for (const side of [-1, 1]) for (let z = -48; z <= 48; z += 24, si2++) {
+      const x = 80 + side * 15.5, h = 8.5 + (si2 % 2) * 2;
+      if (!free(x, z, 5.2, 11.2)) continue;
+      const body = box(10, h, 22, [0xA7A39B, 0xC6B69D, 0xD8D1C4][si2 % 3], x, h / 2, z, 0.95);
+      scene.add(body);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(22, h), shedMats[si2 % 3]);
+      front.position.set(80 + side * 10.45, h / 2, z);
+      front.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      front.receiveShadow = true; scene.add(front);
+      const roof = box(10.6, 0.4, 22.6, 0x565653, x, h + 0.2, z, 0.9); scene.add(roof);
+      colliders.push({ minX: x - 5, maxX: x + 5, minZ: z - 11, maxZ: z + 11 });
+      for (let k = 0; k < 3; k++) {   /* crate + barrel saamne */
+        const crate = box(0.9, 0.9, 0.9, [0x8a6a48, 0x6a563e, 0x7a6248][k],
+          80 + side * 9.3, 0.45, z - 7 + k * 1.1, 0.95);
+        crate.castShadow = false; scene.add(crate);
+        const barrel = cyl(0.32, 0.32, 0.9, [0x405D75, 0xA96850, 0x565653][k],
+          80 + side * 9.3, 0.45, z + 6.4 + k * 0.85, 10);
+        barrel.castShadow = false; scene.add(barrel);
+      }
+    }
+    for (const [x, z, h] of [[97, -36, 26], [63, 12, 21], [97, 36, 23]]) {
+      if (!free(x, z, 1.6, 1.6)) continue;
+      const chim = cyl(1.1, 1.7, h, 0x9a6a58, x, h / 2, z, 14); scene.add(chim);
+      const band = cyl(1.16, 1.16, 1.6, 0xE8E5DC, x, h - 1.4, z, 14); scene.add(band);
+      colliders.push({ minX: x - 1.7, maxX: x + 1.7, minZ: z - 1.7, maxZ: z + 1.7 });
+    }
+    for (const side of [-1, 1]) {
+      const drain = box(0.5, 0.05, 124, 0x4c4a46, 80 + side * 7.85, 0.045, 0, 1);
+      drain.castShadow = false; scene.add(drain);
+      poleRow(80 + side * 9.9, -56, 56);
+      for (let z = -58; z <= 58; z += 4) {   /* baad (fence) */
+        if (Math.abs(z % 24) < 3) continue;
+        const post = box(0.09, 1.15, 0.09, 0x6e7278, 80 + side * 10.1, 0.58, z, 0.7);
+        post.castShadow = false; scene.add(post);
+      }
+      const rail = box(0.05, 0.06, 118, 0x6e7278, 80 + side * 10.1, 1.12, 0, 0.7);
+      rail.castShadow = false; scene.add(rail);
+    }
+    board("उद्योग नगर", "UDYOG NAGAR", 80, 62, 0, 7, 3.2, "#37424a");
+    board("उद्योग नगर", "UDYOG NAGAR", 80, -62, Math.PI, 7, 3.2, "#37424a");
+  }
+
+  /* ---- Mohalla Park (-57,-57), plot building loop me reserve hai ---- */
+  {
+    const px = -57, pz = -57;
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({ map: noiseTex("#5d7d43", ["#4c6a36", "#719353", "#86a862"], 256, 14), roughness: 1 }));
+    grass.rotation.x = -Math.PI / 2; grass.position.set(px, 0.035, pz);
+    grass.receiveShadow = true; scene.add(grass);
+    const pathMat = new THREE.MeshStandardMaterial({ map: tileTex("#ddd2b8", "#968c74", 256, 2, 8), roughness: 1 });
+    for (const horiz of [true, false]) {
+      const path = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? 36 : 3.4, horiz ? 3.4 : 36), pathMat);
+      path.rotation.x = -Math.PI / 2; path.position.set(px, 0.05, pz);
+      path.receiveShadow = true; scene.add(path);
+    }
+    const basin = cyl(3.1, 3.4, 0.75, 0xA7A39B, px, 0.38, pz, 20); scene.add(basin);
+    const water = cyl(2.85, 2.85, 0.12, 0x3a8ab4, px, 0.72, pz, 20);
+    water.material = new THREE.MeshStandardMaterial({ color: 0x3a8ab4, roughness: 0.15, metalness: 0.4 });
+    scene.add(water);
+    const spout = cyl(0.16, 0.3, 1.7, 0x85827C, px, 1.2, pz, 10); scene.add(spout);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.1, metalness: 0.3 }));
+    drop.position.set(px, 2.25, pz); scene.add(drop);
+    colliders.push({ minX: px - 3.4, maxX: px + 3.4, minZ: pz - 3.4, maxZ: pz + 3.4 });
+    for (const [dx, dz, sc] of [[-13, -13, 1.15], [13, -13, 1], [-13, 13, 1], [13, 13, 1.2],
+        [-14, 0, 0.9], [14, 0, 0.95], [0, -14, 1.05], [0, 14, 0.9], [-8, -9, 0.85], [9, 8, 0.85]])
+      tree(px + dx, pz + dz, sc);
+    for (const [dx, dz, r] of [[-6, 2.6, 0], [6, -2.6, Math.PI], [2.6, 6, Math.PI / 2], [-2.6, -6, -Math.PI / 2]])
+      bench(px + dx, pz + dz, r);
+    for (const [dx, dz] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) {
+      const lamp = cyl(0.06, 0.08, 3.6, 0x2e343a, px + dx, 1.8, pz + dz, 8);
+      lamp.castShadow = false; scene.add(lamp);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffe9b8 }));
+      bulb.position.set(px + dx, 3.7, pz + dz); scene.add(bulb);
+    }
+    for (const [dx, dz, col] of [[-9, 9, 0xb8544c], [9, -9, 0xc9a24a], [-9, -4, 0xa86a9e], [4, 9, 0xd87a4a]]) {
+      const bed = box(5, 0.32, 2.2, col, px + dx, 0.16, pz + dz, 1);
+      bed.castShadow = false; scene.add(bed);
+    }
+    for (let d = -17; d <= 17; d += 2.4) {   /* chaar-deewari baad, dakshin-purab gate khula */
+      for (const [x, z] of [[px + d, pz - 17.6], [px - 17.6, pz + d]]) {
+        const post = box(0.09, 1.05, 0.09, 0x3e5e54, x, 0.53, z, 0.8);
+        post.castShadow = false; scene.add(post);
+      }
+      if (Math.abs(d) > 3) {
+        const p1 = box(0.09, 1.05, 0.09, 0x3e5e54, px + d, 0.53, pz + 17.6, 0.8);
+        const p2 = box(0.09, 1.05, 0.09, 0x3e5e54, px + 17.6, 0.53, pz + d, 0.8);
+        p1.castShadow = p2.castShadow = false; scene.add(p1, p2);
+      }
+    }
+    dustbin(px + 4.4, pz + 2.4); dustbin(px - 4.4, pz - 2.4);
+    board("मोहल्ला पार्क", "MOHALLA PARK", px, pz + 19.4, 0, 6.4, 2.9, "#2e4a34");
+  }
+
+  /* ---- Highway connection (z=80, purab beach ki taraf) ---- */
+  {
+    for (const s of [-1, 1]) {
+      const p = cyl(0.14, 0.18, 7.6, 0x3a3f45, 42, 3.8, 80 + s * 9.4, 10); scene.add(p);
+    }
+    const truss = box(0.4, 0.6, 19.6, 0x565653, 42, 7.3, 80, 0.8); scene.add(truss);
+    board("हाईवे → समुद्र तट", "HIGHWAY TO BEACH", 41.7, 80, -Math.PI / 2, 10.5, 6.1, "#1e4a3a");
+    flushWires();
+    for (const s of [-1, 1]) {   /* guardrail */
+      const rail = box(96, 0.32, 0.08, 0xb8bcc2, 148, 0.72, 80 + s * 8.4, 0.45);
+      rail.castShadow = false; scene.add(rail);
+      for (let x = 102; x <= 194; x += 8) {
+        const post = box(0.12, 0.72, 0.12, 0x6e7278, x, 0.36, 80 + s * 8.4, 0.7);
+        post.castShadow = false; scene.add(post);
+      }
+    }
+    for (let x = 104; x <= 188; x += 14) {   /* highway divider block */
+      const div = box(9, 0.55, 0.6, 0xA7A39B, x, 0.28, 80, 0.95); scene.add(div);
+      const stripe = box(9, 0.14, 0.64, 0xE6AD42, x, 0.44, 80, 0.9);
+      stripe.castShadow = false; scene.add(stripe);
+    }
   }
 }
 
@@ -1674,10 +2080,10 @@ function popup(text, color = "#ffe082") {
 }
 function resetGame() {
   player = ownAuto;
-  ownAuto.position.set(-3.4, 0, 26); ownAuto.rotation.y = 0;
+  ownAuto.position.set(-3.4, 0, 19); ownAuto.rotation.y = 0;
   for (const pc of parkedCars) { pc.mesh.rotation.y = pc.heading;
     if (pc.home) pc.mesh.position.set(pc.home[0], 0, pc.home[1]); }
-  hero.position.set(5.8, 0, 27); hero.visible = true;
+  hero.position.set(4.6, 0, 15.5); hero.visible = true;
   state.onFoot = true; state.heroHeading = 0; state.heroSpeed = 0;
   if (typeof cam !== 'undefined') { cam.heading = 0; cam.pitch = 0.24; cam.dragId = null; }
   state.heading = 0; state.speed = 0; state.money = 0;
@@ -1985,6 +2391,18 @@ function drawMinimap() {
   mm.fillStyle = "#22301f"; mm.fillRect(0, 0, S, S);
   mm.fillStyle = "#f2d8a0"; mm.fillRect(px(WORLD - 4), 0, S, S);       /* beach */
   mm.fillStyle = "#1a7a9e"; mm.fillRect(px(WORLD + 22), 0, S, S);      /* samundar */
+  /* Phase 2 district zone: bazaar, residential, industrial, park, highway */
+  const zone = (x0, z0, x1, z1, col) => { mm.fillStyle = col;
+    mm.fillRect(px(x0), pz(z0), (x1 - x0) * scale, (z1 - z0) * scale); };
+  zone(-96, -64, -64, 64, "rgba(201,162,74,0.35)");     /* Shanti Nagar */
+  zone(64, -64, 96, 64, "rgba(141,153,174,0.45)");      /* Udyog Nagar */
+  zone(-13, -64, 13, 64, "rgba(230,173,66,0.5)");       /* bazaar */
+  zone(-76, -76, -38, -38, "rgba(74,160,90,0.65)");     /* park */
+  zone(0, 70, 200, 90, "rgba(76,145,199,0.5)");         /* highway */
+  mm.fillStyle = "#fff"; mm.beginPath(); mm.arc(px(0), pz(0), 4, 0, 7); mm.fill();
+  mm.font = "700 15px system-ui, sans-serif"; mm.textAlign = "center";
+  mm.fillStyle = "#eaf5ea"; mm.fillText("PARK", px(-57), pz(-57) + 5);
+  mm.fillStyle = "#202326"; mm.fillText("BAZAAR", px(0), pz(-34));
   mm.strokeStyle = "#8d99ae"; mm.lineWidth = ROAD_W * scale;
   for (const r of ROADS) {
     mm.beginPath(); mm.moveTo(px(r), pz(-WORLD)); mm.lineTo(px(r), pz(WORLD)); mm.stroke();
@@ -2247,8 +2665,8 @@ function collectMeshes(root, exclude) {
 /* ================= main loop ================= */
 let lastFrameT = performance.now();
 let fpsTime = 0, fpsCount = 0, mmTimer = 0, fpsRealT0 = performance.now();
-ownAuto.position.set(-3.4, 0, 26);
-hero.position.set(5.8, 0, 27); hero.visible = true;
+ownAuto.position.set(-3.4, 0, 19);
+hero.position.set(4.6, 0, 15.5); hero.visible = true;
 updateModeUI();
 
 function animate() {
@@ -2269,6 +2687,7 @@ function animate() {
     fpsTime = 0; fpsCount = 0;
   }
   updateEnvironment(dt);
+  if (window.__districtUpdate) window.__districtUpdate(dt, state.elapsed);
   /* jeevant sheher: badal, pakshi, paani, dust */
   if (window.__clouds) for (const cl of window.__clouds) { cl.position.x += dt * 1.1; if (cl.position.x > 380) cl.position.x = -380; }
   if (window.__birds) for (const b of window.__birds) {
@@ -2615,7 +3034,7 @@ function animate() {
     const px0 = pp().x, pz0 = pp().z;
     for (const veh of [...traffic, ...parkedCars.map(p => p.mesh)]) {
       const d2 = (veh.position.x - px0) ** 2 + (veh.position.z - pz0) ** 2;
-      veh.visible = d2 < 190 * 190 || veh === player;
+      veh.visible = d2 < 155 * 155 || veh === player;
     }
     for (const pd of peds) {
       const d2 = (pd.mesh.position.x - px0) ** 2 + (pd.mesh.position.z - pz0) ** 2;
