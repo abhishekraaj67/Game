@@ -229,27 +229,32 @@ const ROADS = [-160, -80, 0, 80, 160];
 const ROAD_W = 15;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.18;
 document.getElementById("game").appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc95d8f, 80, 300);
+scene.fog = new THREE.Fog(0xd97a7e, 90, 340);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 600);
 camera.position.set(0, 6, 14);
 
-scene.add(new THREE.HemisphereLight(0xffd9ec, 0x3a2c5c, 1.55));
-const sun = new THREE.DirectionalLight(0xff9d6e, 3.0);
+const hemi = new THREE.HemisphereLight(0xffd9b0, 0x3d3555, 1.05);
+scene.add(hemi);
+scene.add(new THREE.AmbientLight(0xffc9a3, 0.22));
+const sun = new THREE.DirectionalLight(0xffb066, 3.4);
 sun.position.set(-60, 80, -70);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
 sun.shadow.camera.far = 260;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 
 /* sky */
@@ -261,8 +266,8 @@ scene.add(sun, sun.target);
   grad.addColorStop(0.58, "#e5448e"); grad.addColorStop(0.8, "#ff7a45");
   grad.addColorStop(0.94, "#ffb347"); grad.addColorStop(1, "#ffe29a");
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false })));
+  window.__skyMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), window.__skyMat));
   const sunBall = new THREE.Mesh(new THREE.CircleGeometry(38, 40),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }));
   sunBall.position.set(330, 46, -190); sunBall.lookAt(0, 30, 0);
@@ -271,10 +276,67 @@ scene.add(sun, sun.target);
   sunGlow.position.copy(sunBall.position).multiplyScalar(1.01); sunGlow.lookAt(0, 30, 0);
   scene.add(sunGlow);
   scene.add(sunBall);
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffd9e8, transparent: true, opacity: 0.55, fog: false });
+  window.__clouds = [];
+  for (let i = 0; i < 16; i++) {
+    const cl = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(9 + Math.random() * 12, 12, 8), cloudMat);
+      puff.scale.y = 0.32; puff.position.set(k * 13 - 20, Math.random() * 3, Math.random() * 8);
+      cl.add(puff);
+    }
+    const a = Math.random() * Math.PI * 2;
+    cl.position.set(Math.cos(a) * 330, 95 + Math.random() * 60, Math.sin(a) * 330);
+    scene.add(cl); window.__clouds.push(cl);
+  }
+  /* pakshi: halke V aakar, ghumte hue */
+  window.__birds = [];
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x2a1e3a, fog: false });
+  for (let i = 0; i < 14; i++) {
+    const bird = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.4), birdMat);
+      wing.position.x = sx * 0.75; wing.rotation.z = sx * 0.45;
+      bird.add(wing);
+    }
+    bird.userData = { r: 90 + Math.random() * 130, h: 46 + Math.random() * 34,
+      sp: 0.05 + Math.random() * 0.05, ph: Math.random() * 6.28 };
+    scene.add(bird); window.__birds.push(bird);
+  }
 }
 
 const mat = (color, rough = 0.85, metal = 0.05) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+
+/* procedural canvas texture: asphalt, footpath, ret, ghaas-concrete */
+function noiseTex(base, speckles, size = 256, repeat = 1) {
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const g = c.getContext("2d");
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  for (let i = 0; i < size * 22; i++) {
+    g.fillStyle = speckles[(Math.random() * speckles.length) | 0];
+    g.globalAlpha = 0.12 + Math.random() * 0.35;
+    g.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 2.4, 1 + Math.random() * 2.4);
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function glowSprite(color, scale, opacity = 0.5) {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,0.95)");
+  gr.addColorStop(0.35, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.scale.set(scale, scale, 1);
+  return sp;
+}
 function box(w, h, d, color, x = 0, y = 0, z = 0, rough) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, rough));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
@@ -308,12 +370,19 @@ const SIGNS = [
 /* ================= city ================= */
 const colliders = [];   /* {minX,maxX,minZ,maxZ} */
 {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD * 2 + 160, WORLD * 2 + 160), mat(0x8a7a68, 1));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD * 2 + 160, WORLD * 2 + 160),
+    new THREE.MeshStandardMaterial({ map: noiseTex("#7d7264", ["#6b6052", "#8d8172", "#5f7a4a", "#978a76"], 256, 90), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true;
   scene.add(ground);
 
-  const roadMat = mat(0x3d3a4d, 0.98);
+  const asphaltTex = noiseTex("#35323e", ["#26242e", "#454250", "#55505e", "#1e1c24"], 256, 1);
+  asphaltTex.repeat.set(2, 60);
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.94 });
+  window.__roadMat = roadMat;
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xf5eeda });
+  const walkTex = noiseTex("#9a9186", ["#857c70", "#aca294", "#776e62"], 128, 1);
+  walkTex.repeat.set(1, 80);
+  const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 1 });
   const dashTransforms = [];
   const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffc94d });
   for (const r of ROADS) {
@@ -329,6 +398,13 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
         dashTransforms.push([vertical ? r : d, vertical ? d : r, vertical]);
       }
       for (const s of [-1, 1]) {
+        const walk = new THREE.Mesh(new THREE.PlaneGeometry(2.6, WORLD * 2), walkMat);
+        walk.rotation.x = -Math.PI / 2;
+        if (!vertical) walk.rotation.z = Math.PI / 2;
+        const woff = s * (ROAD_W / 2 + 1.3);
+        walk.position.set(vertical ? r + woff : 0, 0.015, vertical ? 0 : r + woff);
+        walk.receiveShadow = true;
+        scene.add(walk);
         const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.3, WORLD * 2), edgeMat);
         edge.rotation.x = -Math.PI / 2;
         if (!vertical) edge.rotation.z = Math.PI / 2;
@@ -353,22 +429,43 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
   }
   /* building facades with windows */
   function facade(base, win) {
-    const c = document.createElement("canvas"); c.width = 128; c.height = 256;
+    const c = document.createElement("canvas"); c.width = 256; c.height = 512;
     const g = c.getContext("2d");
-    g.fillStyle = base; g.fillRect(0, 0, 128, 256);
-    for (let y = 14; y < 240; y += 34) for (let x = 12; x < 112; x += 30) {
-      g.fillStyle = Math.random() < 0.55 ? win : "rgba(20,24,40,0.85)";
-      g.fillRect(x, y, 18, 22);
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, base); grad.addColorStop(1, "rgba(40,26,40,0.55)");
+    g.fillStyle = base; g.fillRect(0, 0, 256, 512);
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 2600; i++) {   /* diwaar ki khurduri banawat */
+      g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)";
+      g.fillRect(Math.random() * 256, Math.random() * 512, 2, 2);
     }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+    for (let y = 26; y < 470; y += 62) {
+      g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(0, y + 44, 256, 5);   /* floor band */
+      for (let x = 20; x < 220; x += 56) {
+        const lit = Math.random() < 0.5;
+        g.fillStyle = "rgba(30,26,36,0.9)"; g.fillRect(x - 3, y - 3, 38, 48);   /* frame */
+        const wg = g.createLinearGradient(x, y, x + 32, y + 42);
+        if (lit) { wg.addColorStop(0, "#fff3c4"); wg.addColorStop(1, win); }
+        else { wg.addColorStop(0, "#4a5a78"); wg.addColorStop(0.5, "#232c42"); wg.addColorStop(1, "#141a2a"); }
+        g.fillStyle = wg; g.fillRect(x, y, 32, 42);
+        g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(x + 3, y + 3, 9, 36);  /* sheeshe ki chamak */
+        g.fillStyle = "rgba(20,18,26,0.85)"; g.fillRect(x + 14, y, 3, 42); g.fillRect(x, y + 19, 32, 3);
+        if (Math.random() < 0.4) { g.fillStyle = "#cfd4da"; g.fillRect(x + 4, y + 46, 24, 13);   /* AC unit */
+          g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 6, y + 49, 20, 2); g.fillRect(x + 6, y + 53, 20, 2); }
+        if (Math.random() < 0.3) { g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(x - 6, y + 42, 44, 6); } /* balcony slab */
+      }
+    }
+    g.fillStyle = "rgba(25,18,28,0.85)"; g.fillRect(0, 468, 256, 44);   /* ground floor dukaan band */
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88,
+      emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.14 });
   }
   const facades = [   /* pastel Vice City rang */
     facade("#f2a7c3", "#fff2c0"), facade("#a7d8f2", "#ffe9a8"), facade("#a8e6c3", "#fff0b8"),
     facade("#d8b8f2", "#ffd98a"), facade("#f7dcb0", "#ffdf8a"), facade("#f2b8a7", "#fff2c0"),
     facade("#b0e8e0", "#ffe9a8"), facade("#f7c3d8", "#fff0b8"),
   ];
-  const roofMat = mat(0x6b4a5c, 1);
+  const roofMat = new THREE.MeshStandardMaterial({ map: noiseTex("#5c4450", ["#4a3642", "#6e5462"], 128, 4), roughness: 1 });
 
   for (let bx = 0; bx < ROADS.length - 1; bx++) for (let bz = 0; bz < ROADS.length - 1; bz++) {
     const cx = (ROADS[bx] + ROADS[bx + 1]) / 2, cz = (ROADS[bz] + ROADS[bz + 1]) / 2;
@@ -377,10 +474,16 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
       const w = 20 + Math.random() * 9, d = 20 + Math.random() * 9;
       const h = 9 + Math.random() * 26;
       const f = facades[(Math.random() * facades.length) | 0];
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [f, f, roofMat, roofMat, f, f]);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), f);   /* ek material = kam draw call, chhat rim se dhaki hai */
       b.position.set(cx + ox, h / 2, cz + oz);
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
+      const rim = box(w + 0.5, 0.55, d + 0.5, 0xf5e6da, cx + ox, h + 0.2, cz + oz, 0.9);
+      scene.add(rim);
+      if (Math.random() < 0.45) {
+        const tank = cyl(1.15, 1.15, 1.7, 0x22222c, cx + ox + (Math.random() - 0.5) * w * 0.5, h + 1.3, cz + oz + (Math.random() - 0.5) * d * 0.5, 12);
+        scene.add(tank);
+      }
       colliders.push({ minX: cx + ox - w / 2, maxX: cx + ox + w / 2, minZ: cz + oz - d / 2, maxZ: cz + oz + d / 2 });
       if (Math.random() < 0.88) {
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 2.3),
@@ -439,12 +542,18 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
     const m4 = new THREE.Matrix4();
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 5.2, 8), mat(0x2e2e38, 0.8), lampSpots.length);
     const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xffe3a3 }), lampSpots.length);
+      new THREE.MeshBasicMaterial({ color: 0xffe9b8 }), lampSpots.length);
     lampSpots.forEach(([x, z], i) => {
       m4.identity(); m4.setPosition(x, 2.6, z); poles.setMatrixAt(i, m4);
       m4.identity(); m4.setPosition(x, 5.25, z); bulbs.setMatrixAt(i, m4);
     });
     scene.add(poles, bulbs);
+    const lampGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.55, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffc978, transparent: true, opacity: 0.22,
+        blending: THREE.AdditiveBlending, depthWrite: false }), lampSpots.length);
+    lampSpots.forEach(([x, z], i) => { m4.identity(); m4.setPosition(x, 5.25, z); lampGlow.setMatrixAt(i, m4); });
+    scene.add(lampGlow);
+    window.__lampGlowMat = lampGlow.material;
   }
   /* boundary mountains */
   for (let i = 0; i < 26; i++) {
@@ -461,12 +570,20 @@ const colliders = [];   /* {minX,maxX,minZ,maxZ} */
 /* ================= Vice City beach + samundar + palm (purab side) ================= */
 const oceanWaves = [];
 {
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry(46, WORLD * 2 + 120), mat(0xf2d8a0, 1));
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(46, WORLD * 2 + 120),
+    new THREE.MeshStandardMaterial({ map: noiseTex("#ecd09a", ["#dcc084", "#f7e3b4", "#cbb078"], 256, 26), roughness: 1 }));
   sand.rotation.x = -Math.PI / 2; sand.position.set(WORLD + 16, 0.02, 0);
   sand.receiveShadow = true; scene.add(sand);
+  const waterTex = noiseTex("#166e96", ["#1d86b4", "#0f5578", "#3aa4c8", "#ffb37a"], 256, 30);
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(260, WORLD * 2 + 240),
-    new THREE.MeshStandardMaterial({ color: 0x1a7a9e, roughness: 0.25, metalness: 0.35,
-      emissive: 0x0a3a5c, emissiveIntensity: 0.55 }));
+    new THREE.MeshStandardMaterial({ map: waterTex, color: 0x9fd4e8, roughness: 0.16, metalness: 0.55,
+      emissive: 0x0a3a5c, emissiveIntensity: 0.4 }));
+  ocean.userData.tex = waterTex;
+  const wetSand = new THREE.Mesh(new THREE.PlaneGeometry(9, WORLD * 2 + 120),
+    new THREE.MeshStandardMaterial({ color: 0xc9a878, roughness: 0.28, metalness: 0.35 }));
+  wetSand.rotation.x = -Math.PI / 2; wetSand.position.set(WORLD + 35, 0.035, 0);
+  scene.add(wetSand);
+  window.__ocean = ocean;
   ocean.rotation.x = -Math.PI / 2; ocean.position.set(WORLD + 165, 0.0, 0);
   scene.add(ocean);
   for (let i = 0; i < 6; i++) {   /* lehren kinare ki taraf aati hain */
@@ -533,9 +650,13 @@ const oceanWaves = [];
 /* ================= vehicles ================= */
 function makeWheel(r = 0.36) {
   const w = new THREE.Group();
-  const tyre = cyl(r, r, 0.22, 0x15151c, 0, 0, 0, 18); tyre.rotation.z = Math.PI / 2;
-  const hub = cyl(r * 0.45, r * 0.45, 0.24, 0xd8d8e0, 0, 0, 0, 12); hub.rotation.z = Math.PI / 2;
+  const tyre = cyl(r, r, 0.24, 0x141419, 0, 0, 0, 22); tyre.rotation.z = Math.PI / 2;
+  tyre.material = new THREE.MeshStandardMaterial({ color: 0x141419, roughness: 0.95 });
+  const hub = cyl(r * 0.52, r * 0.52, 0.26, 0xc9ccd6, 0, 0, 0, 16); hub.rotation.z = Math.PI / 2;
+  hub.material = new THREE.MeshStandardMaterial({ color: 0xc9ccd6, roughness: 0.28, metalness: 0.9 });
   w.add(tyre, hub);
+  const cap = cyl(r * 0.18, r * 0.18, 0.29, 0x2a2d38, 0, 0, 0, 10); cap.rotation.z = Math.PI / 2;
+  w.add(cap);
   return w;
 }
 function makeAuto(police = false) {
@@ -543,13 +664,16 @@ function makeAuto(police = false) {
   const body = new THREE.Group();
   g.add(body);
   const main = police ? 0xf2f2f2 : 0x1d9e4b, accent = police ? 0x1c2f6e : 0xffc21c;
-  body.add(box(1.5, 0.55, 2.3, main, 0, 0.62, 0.15, 0.5));
+  const autoPaint = new THREE.MeshStandardMaterial({ color: main, roughness: 0.34, metalness: 0.5 });
+  const autoBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 2.3), autoPaint);
+  autoBody.position.set(0, 0.62, 0.15); autoBody.castShadow = true; autoBody.receiveShadow = true;
+  body.add(autoBody);
   body.add(box(1.54, 0.3, 2.34, accent, 0, 0.98, 0.15, 0.45));
   const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 14), mat(accent, 0.4, 0.15));
   cowl.scale.set(1.02, 0.95, 0.85); cowl.position.set(0, 0.78, -1.12); cowl.castShadow = true;
   body.add(cowl);
   const shield = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85),
-    new THREE.MeshStandardMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide }));
+    new THREE.MeshStandardMaterial({ color: 0x9fd0e8, transparent: true, opacity: 0.38, roughness: 0.06, metalness: 0.7, side: THREE.DoubleSide }));
   shield.position.set(0, 1.52, -0.92); shield.rotation.x = -0.32;
   body.add(shield);
   const roof = box(1.58, 0.1, 1.95, police ? 0x1c2f6e : 0x5c2430, 0, 2.14, 0.42, 0.85);
@@ -560,6 +684,11 @@ function makeAuto(police = false) {
   const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
   lamp.position.set(0, 0.86, -1.72); lamp.rotation.y = Math.PI;
   body.add(lamp);
+  const lampGlow = glowSprite("rgba(255,230,160,0.9)", 1.15, 0.6);
+  lampGlow.position.set(0, 0.86, -1.8); body.add(lampGlow);
+  const mudguard = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.1, 8, 14, Math.PI),
+    new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4, metalness: 0.4 }));
+  mudguard.position.set(0, 0.36, -1.28); mudguard.rotation.y = Math.PI / 2; body.add(mudguard);
   for (const sx of [-1, 1]) {
     const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
     tl.position.set(sx * 0.52, 0.82, 1.36);
@@ -627,7 +756,7 @@ player.userData.body.add(beam, beam.target);
 const flames = [];
 for (const fx of [-0.45, 0.45]) {
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.17, 1.2, 10),
-    new THREE.MeshBasicMaterial({ color: 0xff7b1c, transparent: true, opacity: 0.92 }));
+    new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
   flame.rotation.x = -Math.PI / 2;
   flame.position.set(fx, 0.42, 1.9);
   flame.visible = false;
@@ -642,17 +771,40 @@ const TRAFFIC_COLORS = [0xff6ec7, 0x35c4ff, 0xf7dcb0, 0xa8e6c3, 0xffb347, 0xb98c
 function makeCar() {
   const g = new THREE.Group();
   const color = TRAFFIC_COLORS[(Math.random() * TRAFFIC_COLORS.length) | 0];
-  g.add(box(1.75, 0.58, 3.5, color, 0, 0.64, 0, 0.35));
-  g.add(box(1.55, 0.55, 1.85, 0x1c2733, 0, 1.16, 0.1, 0.2));
+  const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.55 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x24384e, roughness: 0.08, metalness: 0.9 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xd6dae2, roughness: 0.22, metalness: 0.95 });
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.52, 3.55), paint);
+  lower.position.y = 0.58; lower.castShadow = true; lower.receiveShadow = true; g.add(lower);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.9, 18, 12), paint);
+  nose.scale.set(0.98, 0.42, 0.75); nose.position.set(0, 0.62, -1.62); nose.castShadow = true; g.add(nose);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.9, 18, 12), paint);
+  tail.scale.set(0.98, 0.45, 0.6); tail.position.set(0, 0.66, 1.68); tail.castShadow = true; g.add(tail);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.55, 1.95), glass);
+  cabin.position.set(0, 1.12, 0.12); cabin.castShadow = true; g.add(cabin);
+  const roofC = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 1.7), paint);
+  roofC.position.set(0, 1.43, 0.14); roofC.castShadow = true; g.add(roofC);
+  for (const sx of [-1, 1]) {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 3.3), chrome);
+    trim.position.set(sx * 0.9, 0.78, 0); g.add(trim);
+    const mirror = box(0.2, 0.13, 0.07, color, sx * 0.98, 1.12, -0.72, 0.35); g.add(mirror);
+  }
+  const grille = box(1.1, 0.2, 0.06, 0x1a1c24, 0, 0.52, -1.98, 0.5); g.add(grille);
+  const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.16, 0.14), chrome);
+  bumperF.position.set(0, 0.34, -1.9); g.add(bumperF);
+  const bumperR = bumperF.clone(); bumperR.position.z = 1.92; g.add(bumperR);
+  const plateC = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.2),
+    new THREE.MeshBasicMaterial({ map: signTexture("MH • " + (10 + ((Math.random() * 89) | 0)), "#f5f5f0", "#16161c") }));
+  plateC.position.set(0, 0.56, 2.0); g.add(plateC);
   const wheels = [];
   for (const [x, z] of [[-0.82, -1.18], [0.82, -1.18], [-0.82, 1.18], [0.82, 1.18]]) {
     const w = makeWheel(0.37); w.position.set(x, 0.37, z); g.add(w); wheels.push(w);
   }
   for (const sx of [-1, 1]) {
     const hl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
-    hl.position.set(sx * 0.58, 0.72, -1.76); g.add(hl);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
-    tl.position.set(sx * 0.58, 0.72, 1.76); g.add(tl);
+    hl.position.set(sx * 0.58, 0.7, -1.94); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.15, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+    tl.position.set(sx * 0.58, 0.74, 1.97); g.add(tl);
   }
   g.userData.wheels = wheels;
   scene.add(g);
@@ -678,13 +830,29 @@ for (let i = 0; i < 14; i++) {
 function makeHero() {
   const g = new THREE.Group();
   const shirt = 0xff5c8a, pants = 0xf5f0e6, skin = 0xc98a5c;
-  const torso = box(0.62, 0.78, 0.36, shirt, 0, 1.18, 0, 0.8);
+  const shirtTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g2 = c.getContext("2d"); g2.fillStyle = "#ff5c8a"; g2.fillRect(0, 0, 128, 128);
+    g2.fillStyle = "rgba(255,255,255,0.5)";
+    for (let i = 0; i < 128; i += 18) g2.fillRect(0, i, 128, 5);
+    g2.fillStyle = "rgba(120,20,60,0.35)"; g2.fillRect(60, 0, 7, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36),
+    new THREE.MeshStandardMaterial({ map: shirtTex, roughness: 0.85 }));
+  torso.position.set(0, 1.18, 0); torso.castShadow = true;
+  const belt = box(0.64, 0.11, 0.38, 0x2a1e18, 0, 0.82, 0, 0.7); g.add(belt);
+  const buckle = box(0.14, 0.08, 0.03, 0xffc21c, 0, 0.82, -0.2, 0.3); g.add(buckle);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), mat(skin, 0.6));
   head.position.y = 1.82; head.castShadow = true;
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x1c1410, 0.9));
   hair.position.y = 1.86;
-  const shades = box(0.44, 0.11, 0.06, 0x101018, 0, 1.86, -0.25, 0.25);
-  g.add(torso, head, hair, shades);
+  const shades = box(0.44, 0.11, 0.06, 0x101018, 0, 1.86, -0.25, 0.15);
+  const noseH = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mat(skin, 0.6));
+  noseH.position.set(0, 1.76, -0.27);
+  const mouth = box(0.16, 0.035, 0.03, 0x7a3a2e, 0, 1.65, -0.25, 0.6);
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 8, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffc21c, roughness: 0.25, metalness: 0.9 }));
+  chain.position.set(0, 1.5, -0.1); chain.rotation.x = 1.15;
+  g.add(torso, head, hair, shades, noseH, mouth, chain);
   const limbs = {};
   for (const sx of [-1, 1]) {
     const armPivot = new THREE.Group(); armPivot.position.set(sx * 0.4, 1.48, 0);
@@ -693,7 +861,9 @@ function makeHero() {
     armPivot.add(arm, sleeve); g.add(armPivot);
     const legPivot = new THREE.Group(); legPivot.position.set(sx * 0.17, 0.82, 0);
     const leg = cyl(0.115, 0.09, 0.78, pants, 0, -0.4, 0, 8);
-    const shoe = box(0.17, 0.1, 0.32, 0xff2ea6, 0, -0.78, -0.05, 0.6);
+    const shoe = box(0.17, 0.1, 0.34, 0xf5f5f5, 0, -0.78, -0.06, 0.55);
+    const sole = box(0.18, 0.045, 0.36, 0xff2ea6, 0, -0.845, -0.06, 0.7);
+    legPivot.add(sole);
     legPivot.add(leg, shoe); g.add(legPivot);
     limbs[sx < 0 ? "armL" : "armR"] = armPivot;
     limbs[sx < 0 ? "legL" : "legR"] = legPivot;
@@ -812,6 +982,8 @@ function nameplate(text, color) {
 function makeAgentFigure(bodyColor, headColor, capColor) {
   const g = new THREE.Group();
   const body = cyl(0.42, 0.55, 1.25, bodyColor, 0, 1.05, 0, 14); body.castShadow = true;
+  const beltN = cyl(0.5, 0.53, 0.14, 0x1c1c26, 0, 0.55, 0, 14); g.add(beltN);
+  const collar = cyl(0.3, 0.38, 0.18, capColor, 0, 1.66, 0, 14); g.add(collar);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), mat(headColor, 0.55));
   head.position.y = 2.05; head.castShadow = true;
   const cap = cyl(0.46, 0.48, 0.22, capColor, 0, 2.42, 0, 14);
@@ -822,7 +994,12 @@ function makeAgentFigure(bodyColor, headColor, capColor) {
     const arm = cyl(0.09, 0.08, 0.85, bodyColor, sx * 0.58, 1.15, 0, 8);
     arm.rotation.z = sx * 0.35; g.add(arm);
     const leg = cyl(0.11, 0.09, 0.5, 0x23283d, sx * 0.2, 0.25, 0, 8); g.add(leg);
+    const shoeN = box(0.16, 0.09, 0.3, 0xf0f0f0, sx * 0.2, 0.05, -0.05, 0.6); g.add(shoeN);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), mat(headColor, 0.6));
+    hand.position.set(sx * 0.74, 0.78, 0); g.add(hand);
   }
+  const mouthN = box(0.15, 0.035, 0.03, 0x6e352a, 0, 1.9, -0.4, 0.6); g.add(mouthN);
+  const brim = cyl(0.52, 0.52, 0.05, capColor, 0, 2.34, -0.1, 14); g.add(brim);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 10, 36),
     new THREE.MeshBasicMaterial({ color: capColor }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
@@ -1384,9 +1561,96 @@ function drawMinimap() {
   mm.restore();
 }
 
+
+/* dhuaan/dust particles (halke, pooled) */
+const dustPool = [];
+{
+  const dustTexC = document.createElement("canvas"); dustTexC.width = dustTexC.height = 64;
+  const dg = dustTexC.getContext("2d");
+  const dgr = dg.createRadialGradient(32, 32, 2, 32, 32, 32);
+  dgr.addColorStop(0, "rgba(255,240,220,0.8)"); dgr.addColorStop(1, "rgba(255,240,220,0)");
+  dg.fillStyle = dgr; dg.fillRect(0, 0, 64, 64);
+  const dustTex = new THREE.CanvasTexture(dustTexC);
+  for (let i = 0; i < 42; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true,
+      opacity: 0, depthWrite: false, color: 0xd8c4a8 }));
+    sp.visible = false; scene.add(sp);
+    dustPool.push({ sp, life: 0, vx: 0, vy: 0, vz: 0 });
+  }
+}
+let dustTimer = 0;
+function spawnDust(x, y, z, spread, tint) {
+  const d = dustPool.find(q => q.life <= 0);
+  if (!d) return;
+  d.life = 0.7 + Math.random() * 0.5;
+  d.sp.visible = true;
+  d.sp.position.set(x + (Math.random() - 0.5) * spread, y, z + (Math.random() - 0.5) * spread);
+  d.sp.scale.setScalar(0.7 + Math.random() * 0.8);
+  d.sp.material.color.setHex(tint || 0xd8c4a8);
+  d.vx = (Math.random() - 0.5) * 1.6; d.vy = 1 + Math.random() * 1.4; d.vz = (Math.random() - 0.5) * 1.6;
+}
+
+
+/* ===== Phase 9 neev: din-raat cycle + mausam (baarish) ===== */
+const envState = { phase: 0.32, night: 0, raining: false, rainTimer: 55 };
+let rainPoints = null, rainVel = null;
+{
+  const N = 700, pos = new Float32Array(N * 3);
+  rainVel = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    pos[i*3] = (Math.random()-0.5) * 70; pos[i*3+1] = Math.random() * 34; pos[i*3+2] = (Math.random()-0.5) * 70;
+    rainVel[i] = 19 + Math.random() * 9;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  rainPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbcd8ff, size: 0.16,
+    transparent: true, opacity: 0.65, depthWrite: false }));
+  rainPoints.visible = false;
+  rainPoints.frustumCulled = false;
+  scene.add(rainPoints);
+}
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function updateEnvironment(dt) {
+  /* 300 second ka poora din-raat chakkar, shuruaat sunset se */
+  envState.phase = (0.32 + state.elapsed / 300) % 1;
+  const ang = envState.phase * Math.PI * 2;
+  const elev = Math.sin(ang);              /* 1 = dopahar, -1 = aadhi raat */
+  const day = THREE.MathUtils.clamp(elev * 1.6 + 0.35, 0, 1);
+  envState.night = 1 - day;
+  sun.intensity = 0.25 + day * 3.1;
+  _c1.setHex(0xff8a4d); _c2.setHex(0xfff0d8);
+  sun.color.copy(_c1).lerp(_c2, THREE.MathUtils.clamp(elev, 0, 1));
+  hemi.intensity = 0.5 + day * 0.75;
+  _c1.setHex(0x2a2a52); _c2.setHex(0xe8a58e);
+  scene.fog.color.copy(_c1).lerp(_c2, day);
+  if (window.__skyMat) window.__skyMat.color.setScalar(0.32 + day * 0.68);
+  if (window.__lampGlowMat) window.__lampGlowMat.opacity = 0.14 + envState.night * 0.5;
+  renderer.toneMappingExposure = 1.02 + day * 0.18;
+  /* mausam: kabhi-kabhi halki baarish, sadak geeli chamakti hai */
+  envState.rainTimer -= dt;
+  if (envState.rainTimer <= 0) {
+    envState.raining = !envState.raining;
+    envState.rainTimer = envState.raining ? 26 : 65 + Math.random() * 50;
+    if (envState.raining && state.mode === "playing") popup("🌧️ Baarish shuru! Sadak fislegi", "#bcd8ff");
+  }
+  rainPoints.visible = envState.raining;
+  if (window.__roadMat) window.__roadMat.roughness += ((envState.raining ? 0.42 : 0.94) - window.__roadMat.roughness) * Math.min(1, dt * 0.8);
+  if (envState.raining) {
+    rainPoints.position.set(pp().x, 0, pp().z);
+    const pos = rainPoints.geometry.attributes.position;
+    for (let i = 0; i < rainVel.length; i++) {
+      let y = pos.getY(i) - rainVel[i] * dt;
+      if (y < 0) y = 32 + Math.random() * 3;
+      pos.setY(i, y);
+    }
+    pos.needsUpdate = true;
+  }
+  window.__envState = { phase: +envState.phase.toFixed(3), night: +envState.night.toFixed(2), raining: envState.raining };
+}
+
 /* ================= main loop ================= */
 const clock = new THREE.Clock();
-let fpsTime = 0, fpsCount = 0, qualityDropped = false, mmTimer = 0;
+let fpsTime = 0, fpsCount = 0, qualityDropped = false, mmTimer = 0, fpsRealT0 = performance.now();
 ownAuto.position.set(3.4, 0, 26);
 hero.position.set(0.4, 0, 26); hero.visible = true;
 beacon.position.copy(state.mission);
@@ -1395,12 +1659,47 @@ updateModeUI();
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   state.elapsed += dt;
-  fpsTime += dt; fpsCount++;
-  if (fpsTime > 3 && !qualityDropped) {
-    if (fpsCount / fpsTime < 36) { renderer.setPixelRatio(1); qualityDropped = true; }
-    fpsTime = 0; fpsCount = 0;
-  }
   const playing = state.mode === "playing";
+  fpsTime += dt; fpsCount++;
+  if (performance.now() - fpsRealT0 > 2500) {
+    const fps = fpsCount / ((performance.now() - fpsRealT0) / 1000);
+    fpsRealT0 = performance.now();
+    window.__mrFps = Math.round(fps);
+    if (!qualityDropped && fps < 34) {
+      qualityDropped = true;
+      renderer.setPixelRatio(1);
+      sun.shadow.mapSize.set(512, 512);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    fpsTime = 0; fpsCount = 0;
+    window.__quality = qualityDropped ? "halka" : "poora";
+  }
+  updateEnvironment(dt);
+  /* jeevant sheher: badal, pakshi, paani, dust */
+  if (window.__clouds) for (const cl of window.__clouds) { cl.position.x += dt * 1.1; if (cl.position.x > 380) cl.position.x = -380; }
+  if (window.__birds) for (const b of window.__birds) {
+    const u = b.userData, a = state.elapsed * u.sp + u.ph;
+    b.position.set(pp().x + Math.cos(a) * u.r, u.h + Math.sin(state.elapsed * 0.9 + u.ph) * 2.5, pp().z + Math.sin(a) * u.r);
+    b.rotation.y = -a;
+    const flap = Math.sin(state.elapsed * 9 + u.ph * 7) * 0.55;
+    b.children[0].rotation.z = -0.2 - flap; b.children[1].rotation.z = 0.2 + flap;
+  }
+  if (window.__ocean) { const t = window.__ocean.userData.tex; t.offset.x = state.elapsed * 0.008; t.offset.y = state.elapsed * 0.013; }
+  dustTimer -= dt;
+  if (playing && !state.onFoot && Math.abs(state.speed) > 9 && dustTimer <= 0 && !envState.raining) {
+    dustTimer = keys.nitro ? 0.03 : 0.07;
+    const bf = fwd(state.heading);
+    spawnDust(player.position.x - bf.x * 1.9, 0.35, player.position.z - bf.y * 1.9, 0.9,
+      keys.nitro ? 0xffb37a : 0xd8c4a8);
+  }
+  for (const d of dustPool) {
+    if (d.life <= 0) continue;
+    d.life -= dt;
+    d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt;
+    d.sp.scale.addScalar(dt * 2.2);
+    d.sp.material.opacity = Math.max(0, Math.min(0.4, d.life * 0.55));
+    if (d.life <= 0) d.sp.visible = false;
+  }
 
   if (playing) {
     state.time -= dt;
@@ -1447,7 +1746,7 @@ function animate() {
     const steerTarget = (keys.left ? 1 : 0) - (keys.right ? 1 : 0) - (joy.mag > 0.08 ? joy.x : 0);
     steerSmooth += (THREE.MathUtils.clamp(steerTarget, -1, 1) - steerSmooth) * Math.min(1, dt * 9);
     const steer = steerSmooth;
-    const steerPower = 1.55 * Math.min(1, Math.abs(state.speed) / 9) * (state.speed < 0 ? -1 : 1);
+    const steerPower = (envState.raining ? 1.28 : 1.55) * Math.min(1, Math.abs(state.speed) / 9) * (state.speed < 0 ? -1 : 1);
     state.heading += steer * steerPower * dt;
     const f = fwd(state.heading);
     player.position.x += f.x * state.speed * dt;
@@ -1521,7 +1820,9 @@ function animate() {
     const swing = Math.sin(state.walkPhase) * Math.min(1, Math.abs(state.heroSpeed) / 5) * 0.85;
     const L = hero.userData.limbs;
     L.armL.rotation.x = swing; L.armR.rotation.x = -swing;
+    L.armL.rotation.z = 0.1 + Math.abs(swing) * 0.08; L.armR.rotation.z = -0.1 - Math.abs(swing) * 0.08;
     L.legL.rotation.x = -swing; L.legR.rotation.x = swing;
+    hero.rotation.x = Math.min(0.16, Math.abs(state.heroSpeed) * 0.014);
     hero.position.y = Math.abs(Math.sin(state.walkPhase)) * 0.07 * Math.min(1, Math.abs(state.heroSpeed) / 5);
   }
   const steerVis = steerSmooth;
@@ -1678,7 +1979,7 @@ function animate() {
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
   }
-  sun.position.set(pp().x - 60, 80, pp().z - 70);
+  sun.position.set(pp().x - 85, 52, pp().z - 60);
   sun.target.position.copy(pp());
 
   /* HUD */
@@ -1729,6 +2030,7 @@ function animate() {
   if (mmTimer <= 0) { drawMinimap(); mmTimer = 0.12; }
 
   renderer.render(scene, camera);
+  window.__drawCalls = renderer.info.render.calls;
 }
 renderer.setAnimationLoop(animate);
 
