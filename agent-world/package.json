@@ -1,0 +1,8 @@
+{
+  "name": "agent-world-server",
+  "version": "1.0.0",
+  "description": "Agent World 3D shared server — sabke agent ek duniya me",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=16" }
+}
