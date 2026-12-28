@@ -1,4 +1,12 @@
 # Changelog
+## 27 Dec 2026 — Crazy upgrade: character, hathiyaar, ramp, awaaz, CrazyGames
+- Character ulta baithna theek: bike/auto par munh aage, haath handle par, pair peg/pedal par (rotation sign ulta tha). Hero chehra texture (aankh/bhaven/naak/munh/munchh), checked shirt, sleeve.
+- NPC asal insaan: alag kapde/chehra/cap/scarf, haath-pair swing chal, dukaan par khade baat karte log. Agent NPC bhi insaan figure.
+- Hathiyaar: pistol/rifle/missile launcher/bomb, crosshair, fire + weapon button, ammo/reload (1-4/Q/R/F). NPC girta/darta hai, khoon nahi; gaadi par dhuaan, zyada nuksan par dhamaka; wanted badhta hai.
+- Ramp 6 jagah + ring of fire + boost pad, hawa me flip, stunt point paisa me judta hai.
+- Awaaz WebAudio synth (copyright nahi): gun, missile, dhamaka, car/bike/auto horn alag, engine RPM, brake screech, takkar. Volume slider + mute.
+- CrazyGames: English default + Hindi option, SDK v3 + gameplayStart/Stop guarded, apna fullscreen/bahari link hataya, cover 3 size, docs/CRAZYGAMES.md checklist.
+- Headless test: pistol/missile/bomb fire ammo ghata, dhamake par wanted, bike enter, draw call 218-240 (300 ke neeche), JS error none. Phone FPS NOT TESTED.
 ## 27 Dec 2026 — Phase 1 rendering + performance
 - Draw call 975 se 241 (High) / 185 (Low): static merge, vehicle merge, axle wheel merge, coin InstancedMesh, door ki gaadi/ped culling.
 - Button grid + safe-area, enter/talk button upar-right grid me, overlap khatm.

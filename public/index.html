@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23202326%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 text-anchor=%27middle%27 fill=%27%23E6AD42%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EM%3C/text%3E%3C/svg%3E">
-<title>Mohalla Royale — Drop, Loot, Zone, Gaadi</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Mohalla Royale — Indian City Stunt Game</title>
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#20262b; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -137,6 +137,20 @@
   #loading { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; gap:12px;
     align-items:center; justify-content:center; background:#20262b; color:#F2F0E9;
     font-size:17px; font-weight:700; text-align:center; padding:24px; }
+  #crosshair { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6;
+    pointer-events:none; color:rgba(255,255,255,.92); font-size:26px; font-weight:300;
+    text-shadow:0 1px 4px rgba(0,0,0,.8); display:none; }
+  #weapon-hud { position:fixed; right:calc(16px + var(--sar)); bottom:calc(196px + var(--sab)); z-index:6;
+    color:#fff; font-size:16px; font-weight:900; letter-spacing:.6px; pointer-events:none;
+    text-shadow:0 2px 5px rgba(0,0,0,.75); display:none; text-align:right; }
+  #btn-fire { right:18px; bottom:216px; width:86px; height:86px; background:rgba(178,44,36,.55); }
+  #btn-fire.on { background:rgba(214,60,48,.85); }
+  #btn-weapon { right:116px; bottom:208px; width:66px; height:66px; }
+  #vol-row { display:flex; align-items:center; gap:10px; margin-top:10px; color:#F2F0E9;
+    font-size:14px; font-weight:700; }
+  #vol-slider { width:150px; accent-color:#E6AD42; }
+  #lang-btn { margin-top:10px; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.4);
+    border-radius:999px; padding:7px 18px; font-size:14px; font-weight:800; cursor:pointer; }
 </style>
 
 </head>
@@ -159,10 +173,15 @@
   <button class="icon-btn" id="btn-daynight" title="Din-raat"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2v16a8 8 0 0 1 0-16z"/></svg></button>
   <button class="icon-btn" id="btn-camera" title="Camera"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button>
   <button class="icon-btn" id="btn-quality" title="Quality"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg></button>
-  <button class="icon-btn" id="btn-voice" title="NPC awaaz on/off"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l6 5V5L7 10H3zm13.5 2a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2z"/></svg></button>
+  <button class="icon-btn" id="btn-mute" title="Sound on/off"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l6 5V5L7 10H3zm14.6 2 3-3-1.4-1.4-3 3-3-3L11.8 9l3 3-3 3 1.4 1.4 3-3 3 3 1.4-1.4z"/></svg></button>
+  <button class="icon-btn" id="btn-voice" title="NPC voice on/off"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l6 5V5L7 10H3zm13.5 2a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2z"/></svg></button>
 </div>
 <canvas id="minimap" width="236" height="236"></canvas>
 <div id="popup"></div>
+<div id="crosshair">+</div>
+<div id="weapon-hud">PISTOL 12 / ∞</div>
+<button class="ctl" id="btn-fire" title="Fire (F)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="#fff" stroke-width="2"/></svg></button>
+<button class="ctl" id="btn-weapon" title="Weapon (Q)"><svg viewBox="0 0 24 24"><path d="M2 9h13l7 3-1 3h-6l-1 6h-4l1-6H6l-1 3H2z"/></svg></button>
 <div id="speedo">0 km/h</div>
 <div id="health"><div id="health-fill"></div><div id="health-stam"></div></div>
 
@@ -204,8 +223,11 @@
     <option value="auto">Auto</option><option value="high">High</option>
     <option value="medium">Medium</option><option value="low">Low</option>
   </select></div>
-  <button class="big-btn" id="btn-start">SHEHER ME GHUSO</button>
-  <div class="tiny">Lajpat Nagar, Delhi ka asal layout • Map data © OpenStreetMap contributors (ODbL)</div>
+  <div id="vol-row"><label id="vol-label" for="vol-slider">Sound</label>
+  <input type="range" id="vol-slider" min="0" max="100" value="80"></div>
+  <button id="lang-btn">हिंदी</button>
+  <button class="big-btn" id="btn-start">ENTER THE CITY</button>
+  <div class="tiny">Lajpat Nagar, Delhi layout • Map data © OpenStreetMap contributors (ODbL)</div>
 </div>
 
 <div class="overlay hidden" id="over-screen">
@@ -217,7 +239,6 @@
     <div>SIKKE<div class="num" id="final-coin">0</div></div>
   </div></div>
   <button class="big-btn" id="btn-again">PHIR KHELO</button>
-  <button class="big-btn share-btn" id="btn-share">SCORE WHATSAPP PAR BHEJO</button>
 </div>
 
 <script type="module">
@@ -1007,7 +1028,7 @@ function makeDriver() {
   return driver;
 }
 let player = makeAuto(false);   /* active vehicle, enter par badalta hai */
-const driver = makeDriver();
+const driver = makeDriver(); driver.visible = false;
 player.userData.body.add(driver);
 const beam = new THREE.SpotLight(0xffe9a8, 60, 30, 0.5, 0.55);
 beam.position.set(0, 0.9, -1.6); beam.target.position.set(0, 0, -15);
@@ -1112,17 +1133,141 @@ for (let i = 0; i < 14; i++) {
   traffic.push(car);
 }
 
+
+/* ================= character: chehra texture + insaan figure ================= */
+function faceTexture(skinHex, opts = {}) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#" + skinHex.toString(16).padStart(6, "0"); g.fillRect(0, 0, 512, 256);
+  /* halki shading: kinare gehre, beech roshan */
+  const gr = g.createLinearGradient(0, 0, 512, 0);
+  gr.addColorStop(0, "rgba(0,0,0,0.28)"); gr.addColorStop(0.5, "rgba(255,255,255,0.06)");
+  gr.addColorStop(0.75, "rgba(255,255,255,0.10)"); gr.addColorStop(1, "rgba(0,0,0,0.28)");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  /* chehra sphere UV me u=0.75 par hai (aage -z) */
+  const cx = 384;
+  g.fillStyle = "rgba(0,0,0,0.16)";
+  g.beginPath(); g.ellipse(cx - 58, 150, 20, 13, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(cx + 58, 150, 20, 13, 0, 0, 7); g.fill();
+  for (const sx of [-1, 1]) {
+    /* aankh: safed, iris, chamak, palak line */
+    g.fillStyle = "#f6f2ea";
+    g.beginPath(); g.ellipse(cx + sx * 34, 112, 15, 9, 0, 0, 7); g.fill();
+    g.fillStyle = "#2a1c12";
+    g.beginPath(); g.arc(cx + sx * 34, 112, 6.5, 0, 7); g.fill();
+    g.fillStyle = "#ffffff";
+    g.beginPath(); g.arc(cx + sx * 32, 109, 2.2, 0, 7); g.fill();
+    g.strokeStyle = "rgba(30,18,10,0.85)"; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(cx + sx * 34, 110, 15, 9, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    /* bhaven */
+    g.strokeStyle = opts.brow || "#1c130c"; g.lineWidth = 7; g.lineCap = "round";
+    g.beginPath(); g.moveTo(cx + sx * 16, 90); g.quadraticCurveTo(cx + sx * 34, 82, cx + sx * 52, 90); g.stroke();
+    /* kaan */
+    g.fillStyle = "rgba(0,0,0,0.14)";
+    g.beginPath(); g.ellipse(cx + sx * 92, 122, 10, 17, 0, 0, 7); g.fill();
+  }
+  /* naak: rekha + nathune */
+  g.strokeStyle = "rgba(90,50,28,0.75)"; g.lineWidth = 4; g.lineCap = "round";
+  g.beginPath(); g.moveTo(cx + 3, 118); g.lineTo(cx - 2, 146); g.stroke();
+  g.fillStyle = "rgba(70,38,20,0.8)";
+  g.beginPath(); g.ellipse(cx - 9, 152, 5, 3.4, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(cx + 9, 152, 5, 3.4, 0, 0, 7); g.fill();
+  if (opts.moustache) {
+    g.fillStyle = opts.moustache;
+    g.beginPath(); g.ellipse(cx, 168, 30, 8, 0, 0, 7); g.fill();
+  }
+  if (opts.beard) {
+    g.fillStyle = opts.beard;
+    g.beginPath(); g.ellipse(cx, 205, 52, 42, 0, 0, Math.PI); g.fill();
+    g.fillRect(cx - 52, 168, 14, 44); g.fillRect(cx + 38, 168, 14, 44);
+  }
+  /* munh */
+  g.strokeStyle = "#7a3b2c"; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(cx - 20, 182); g.quadraticCurveTo(cx, 190, cx + 20, 182); g.stroke();
+  g.fillStyle = "rgba(160,80,64,0.55)";
+  g.beginPath(); g.ellipse(cx, 186, 17, 5, 0, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const _faceCache = {};
+function faceMat(skinHex, opts = {}) {
+  const key = skinHex + JSON.stringify(opts);
+  if (!_faceCache[key]) _faceCache[key] = new THREE.MeshStandardMaterial({
+    map: faceTexture(skinHex, opts), roughness: 0.62 });
+  return _faceCache[key];
+}
+/* insaan figure: shirt, pant, chehra, baal/cap, haath-pair pivot (swing ke liye) */
+function makePerson(o = {}) {
+  const shirt = o.shirt ?? 0x3a6ea8, pants = o.pants ?? 0x2e3a4a,
+    skin = o.skin ?? 0xa96b42, hairC = o.hair ?? 0x17110d;
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.4, 6, 14), mat(shirt, 0.88));
+  torso.scale.set(1.16, 1, 0.72); torso.position.y = 1.22; torso.castShadow = true;
+  const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.15, 6, 12), mat(pants, 0.92));
+  hips.scale.set(1.1, 1, 0.78); hips.position.y = 0.88; hips.castShadow = true;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.16, 10), mat(skin, 0.62));
+  neck.position.y = 1.59;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 16),
+    faceMat(skin, o.face || {}));
+  head.scale.set(0.88, 1.12, 0.95); head.position.y = 1.79; head.castShadow = true;
+  g.add(torso, hips, neck, head);
+  if (o.cap) {
+    const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      mat(o.cap, 0.8));
+    capTop.scale.set(0.92, 0.95, 0.98); capTop.position.y = 1.86; g.add(capTop);
+    const brim = box(0.3, 0.035, 0.24, o.cap, 0, 1.88, -0.26, 0.8); g.add(brim);
+  } else {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.215, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      mat(hairC, 0.95));
+    hair.scale.set(0.9, 1.08, 0.98); hair.position.set(0, 1.82, 0.015); g.add(hair);
+    if (o.hairStyle === "bun") {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat(hairC, 0.95));
+      bun.position.set(0, 1.98, 0.17); g.add(bun);
+    }
+  }
+  if (o.scarf) {
+    const sc = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.055, 8, 18), mat(o.scarf, 0.9));
+    sc.rotation.x = Math.PI / 2 - 0.25; sc.position.y = 1.55; g.add(sc);
+  }
+  const limbs = {};
+  for (const sx of [-1, 1]) {
+    const armPivot = new THREE.Group(); armPivot.position.set(sx * 0.35, 1.46, 0);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.16, 5, 10), mat(shirt, 0.88));
+    sleeve.position.y = -0.12; sleeve.castShadow = true;
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.42, 5, 10), mat(skin, 0.62));
+    arm.position.y = -0.42; arm.castShadow = true;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(skin, 0.62));
+    hand.scale.set(0.8, 1.25, 0.5); hand.position.y = -0.74;
+    armPivot.add(sleeve, arm, hand); armPivot.rotation.z = sx * 0.08; g.add(armPivot);
+    const legPivot = new THREE.Group(); legPivot.position.set(sx * 0.14, 0.86, 0);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.52, 5, 10), mat(pants, 0.92));
+    leg.position.y = -0.38; leg.castShadow = true;
+    const shoe = box(0.13, 0.09, 0.3, o.shoe ?? 0x2a2d34, 0, -0.8, -0.05, 0.6);
+    const sole = box(0.14, 0.035, 0.32, 0xe8e5dc, 0, -0.855, -0.05, 0.7);
+    legPivot.add(leg, shoe, sole); g.add(legPivot);
+    limbs[sx < 0 ? "armL" : "armR"] = armPivot;
+    limbs[sx < 0 ? "legL" : "legR"] = legPivot;
+  }
+  g.userData.limbs = limbs;
+  return g;
+}
+
 /* ================= hero: paidal character (original) ================= */
 function makeHero() {
   /* insaan jaisa proportion, safed banyan + jeans, procedural texture */
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.rotation.order = "YXZ";
   const skin = new THREE.MeshStandardMaterial({ color: 0xa96b42, roughness: 0.62 });
-  const vestTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128;
-    const g2 = c.getContext("2d"); g2.fillStyle = "#f2efe8"; g2.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 128; i += 3) { g2.fillStyle = "rgba(160,155,145,0.18)"; g2.fillRect(i, 0, 1, 128); }
-    for (let i = 0; i < 900; i++) { g2.fillStyle = "rgba(120,115,105,0.10)";
-      g2.fillRect(Math.random() * 128, Math.random() * 128, 1.5, 1.5); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const vestTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g2 = c.getContext("2d"); g2.fillStyle = "#7fa8c9"; g2.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i += 32) { g2.fillStyle = "rgba(240,246,252,0.55)"; g2.fillRect(i, 0, 13, 256); g2.fillRect(0, i, 256, 13); }
+    for (let i = 16; i < 256; i += 32) { g2.fillStyle = "rgba(38,70,104,0.5)"; g2.fillRect(i, 0, 3, 256); g2.fillRect(0, i, 256, 3); }
+    g2.fillStyle = "rgba(52,88,124,0.9)"; g2.fillRect(118, 60, 10, 196);
+    g2.fillStyle = "#e8eef4";
+    for (let y = 84; y < 250; y += 34) { g2.beginPath(); g2.arc(123, y, 4.5, 0, 7); g2.fill(); }
+    g2.strokeStyle = "rgba(38,70,104,0.85)"; g2.lineWidth = 3;
+    g2.strokeRect(52, 96, 44, 48); g2.strokeRect(152, 96, 44, 48);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
   const jeansTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128;
     const g2 = c.getContext("2d"); g2.fillStyle = "#5d7186"; g2.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 128; i += 2) { g2.fillStyle = "rgba(230,238,246,0.10)"; g2.fillRect(i, 0, 1, 128); }
@@ -1141,7 +1286,8 @@ function makeHero() {
   belt.scale.set(1.1, 1, 0.76); belt.position.y = 0.99;
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.18, 10), skin);
   neck.position.y = 1.6;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 16), skin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 18),
+    faceMat(0xa96b42, { moustache: "#241812" }));
   head.scale.set(0.88, 1.12, 0.95); head.position.y = 1.8; head.castShadow = true;
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.215, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
     new THREE.MeshStandardMaterial({ color: 0x17110d, roughness: 0.95 }));
@@ -1158,6 +1304,8 @@ function makeHero() {
     const armPivot = new THREE.Group(); armPivot.position.set(sx * 0.36, 1.47, 0);
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.3, 5, 10), skin);
     upper.position.y = -0.2; upper.castShadow = true;
+    const sleeveH = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.14, 5, 10), vest);
+    sleeveH.position.y = -0.1; sleeveH.castShadow = true; armPivot.add(sleeveH);
     const forePivot = new THREE.Group(); forePivot.position.y = -0.42;
     const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 5, 10), skin);
     fore.position.y = -0.17; fore.castShadow = true;
@@ -1921,33 +2069,42 @@ for (let i = 0; i < 2; i++) {
   police.push({ mesh: p, heading: 0, speed: 0, active: false });
 }
 
-/* pedestrians: chhote mohalla log */
+/* pedestrians: asal insaan, alag kapde/chehra, kuch khade baat karte hue */
 const peds = [];
-for (let i = 0; i < 16; i++) {
-  const g = new THREE.Group();
-  if (Math.random() < 0.5) {
-    const s = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.72, 4), mat(0xe8a34c, 0.8));
-    s.rotation.y = Math.PI / 4; s.position.y = 0.75; s.castShadow = true;
-    g.add(s);
-  } else {
-    const cup = cyl(0.26, 0.19, 0.62, 0xf5ead2, 0, 0.72, 0, 12);
-    const tea = cyl(0.24, 0.24, 0.06, 0x8a4b1d, 0, 1.04, 0, 12);
-    g.add(cup, tea);
+{
+  const SHIRTS = [0xb8543e, 0x3a6ea8, 0x4a7a4e, 0xc9a24a, 0x7a4a8a, 0xd8d1c4, 0x405d75, 0xa96850, 0x2e7d6e, 0xe0e4e8];
+  const PANTS = [0x2e3a4a, 0x3a3a3a, 0x5d4a36, 0x24405e, 0x6e7278];
+  const SKINS = [0x8a5636, 0xa96b42, 0xc08552, 0x7a4a2e, 0xb57a4e];
+  const pick = arr => arr[(Math.random() * arr.length) | 0];
+  for (let i = 0; i < 11; i++) {
+    const g = makePerson({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS),
+      cap: Math.random() < 0.3 ? pick(SHIRTS) : null,
+      hairStyle: Math.random() < 0.25 ? "bun" : null,
+      scarf: Math.random() < 0.2 ? pick(SHIRTS) : null,
+      face: Math.random() < 0.35 ? { moustache: "#241812" } : {} });
+    const vertical = Math.random() < 0.5;
+    const road = ROADS[(Math.random() * ROADS.length) | 0];
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const along = -WORLD + Math.random() * WORLD * 2;
+    g.position.set(vertical ? road + side * 9.3 : along, 0, vertical ? along : road + side * 9.3);
+    scene.add(g);
+    peds.push({ mesh: g, vertical, dir: Math.random() < 0.5 ? 1 : -1,
+      speed: 1.1 + Math.random() * 0.9, fly: 0, vx: 0, vz: 0, vy: 0, cool: 0,
+      phase: Math.random() * 6.28, stand: false });
   }
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), mat(0xffffff, 0.3));
-    eye.position.set(sx * 0.12, 0.88, -0.24);
-    g.add(eye);
-    const leg = cyl(0.06, 0.05, 0.42, 0x33415c, sx * 0.13, 0.21, 0, 8);
-    g.add(leg);
+  /* dukaan par khade log: jodi me baat, kuch akele */
+  const STAND = [[9.6, -34, -Math.PI / 2], [9.6, -32.6, -Math.PI / 2 + 0.5],
+    [-9.6, -12, Math.PI / 2], [-9.6, 18, Math.PI / 2 - 0.4], [-9.6, 19.4, Math.PI / 2 + 0.4],
+    [9.6, 40, -Math.PI / 2], [12, 12, 2.6], [-12, -46, 0.8]];
+  for (const [x, z, face] of STAND) {
+    const g = makePerson({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS),
+      cap: Math.random() < 0.25 ? pick(SHIRTS) : null,
+      face: Math.random() < 0.4 ? { moustache: "#241812" } : {} });
+    g.position.set(x, 0, z); g.rotation.y = face;
+    scene.add(g);
+    peds.push({ mesh: g, vertical: true, dir: 1, speed: 0, fly: 0, vx: 0, vz: 0, vy: 0,
+      cool: 0, phase: Math.random() * 6.28, stand: true, face, home: [x, z] });
   }
-  const vertical = Math.random() < 0.5;
-  const road = ROADS[(Math.random() * ROADS.length) | 0];
-  const side = Math.random() < 0.5 ? -1 : 1;
-  const along = -WORLD + Math.random() * WORLD * 2;
-  g.position.set(vertical ? road + side * 9.3 : along, 0, vertical ? along : road + side * 9.3);
-  scene.add(g);
-  peds.push({ mesh: g, vertical, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.1 + Math.random() * 0.9, fly: 0, vx: 0, vz: 0, vy: 0, cool: 0 });
 }
 
 
@@ -2132,26 +2289,9 @@ function nameplate(text, color) {
   return sp;
 }
 function makeAgentFigure(bodyColor, headColor, capColor) {
-  const g = new THREE.Group();
-  const body = cyl(0.42, 0.55, 1.25, bodyColor, 0, 1.05, 0, 14); body.castShadow = true;
-  const beltN = cyl(0.5, 0.53, 0.14, 0x1c1c26, 0, 0.55, 0, 14); g.add(beltN);
-  const collar = cyl(0.3, 0.38, 0.18, capColor, 0, 1.66, 0, 14); g.add(collar);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), mat(headColor, 0.55));
-  head.position.y = 2.05; head.castShadow = true;
-  const cap = cyl(0.46, 0.48, 0.22, capColor, 0, 2.42, 0, 14);
-  g.add(body, head, cap);
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), mat(0x14141c, 0.3));
-    eye.position.set(sx * 0.15, 2.12, -0.38); g.add(eye);
-    const arm = cyl(0.09, 0.08, 0.85, bodyColor, sx * 0.58, 1.15, 0, 8);
-    arm.rotation.z = sx * 0.35; g.add(arm);
-    const leg = cyl(0.11, 0.09, 0.5, 0x23283d, sx * 0.2, 0.25, 0, 8); g.add(leg);
-    const shoeN = box(0.16, 0.09, 0.3, 0xf0f0f0, sx * 0.2, 0.05, -0.05, 0.6); g.add(shoeN);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), mat(headColor, 0.6));
-    hand.position.set(sx * 0.74, 0.78, 0); g.add(hand);
-  }
-  const mouthN = box(0.15, 0.035, 0.03, 0x6e352a, 0, 1.9, -0.4, 0.6); g.add(mouthN);
-  const brim = cyl(0.52, 0.52, 0.05, capColor, 0, 2.34, -0.1, 14); g.add(brim);
+  const g = makePerson({ shirt: bodyColor, pants: 0x2e3440, skin: 0xb57a4e,
+    cap: capColor, face: { moustache: "#241812" } });
+  g.scale.setScalar(1.06);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 10, 36),
     new THREE.MeshBasicMaterial({ color: capColor }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
@@ -2313,7 +2453,7 @@ function initAudio() {
     engineOsc = audio.createOscillator(); engineOsc.type = "sawtooth";
     const filt = audio.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 420;
     engineGain = audio.createGain(); engineGain.gain.value = 0;
-    engineOsc.connect(filt).connect(engineGain).connect(audio.destination);
+    engineOsc.connect(filt).connect(engineGain).connect(ensureMaster() || audio.destination);
     engineOsc.start();
   } catch (e) { audio = null; }
 }
@@ -2324,7 +2464,7 @@ function beep(freq, dur, type = "square", vol = 0.12, slideTo = null) {
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audio.currentTime + dur);
   g.gain.setValueAtTime(vol, audio.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(masterGain || audio.destination);
   o.start(); o.stop(audio.currentTime + dur);
 }
 function noiseBurst(dur, vol, freq) {
@@ -2336,7 +2476,7 @@ function noiseBurst(dur, vol, freq) {
   const src = audio.createBufferSource(); src.buffer = buf;
   const f = audio.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
   const g = audio.createGain(); g.gain.value = vol;
-  src.connect(f).connect(g).connect(audio.destination);
+  src.connect(f).connect(g).connect(masterGain || audio.destination);
   src.start();
 }
 
@@ -2372,24 +2512,17 @@ function resetGame() {
   updateModeUI();
 }
 function startGame() {
-  initAudio();
-  try {
-    const el = document.documentElement;
-    if (el.requestFullscreen && !document.fullscreenElement) {
-      const pr = el.requestFullscreen();
-      if (pr && pr.catch) pr.catch(() => {});
-    }
-    /* portrait + landscape dono chalega, lock nahi */
-  } catch (e) { /* rotate overlay sambhal lega */ }
+  initAudio(); ensureMaster();
+  /* fullscreen portal (CrazyGames) ka hai, apna button nahi */
   resetGame();
   state.mode = "playing";
   $("start-screen").classList.add("hidden");
   $("over-screen").classList.add("hidden");
-  popup("Paidal ghumo, gaadi chalao", "#F2F0E9");
+  popup(STR[LANG].go, "#F2F0E9"); cgGameplay(true);
   beep(660, 0.13); setTimeout(() => beep(990, 0.2), 140);
 }
 function endGame(busted) {
-  state.mode = "over";
+  state.mode = "over"; cgGameplay(false);
   if (engineGain) engineGain.gain.value = 0;
   if (busted) { noiseBurst(0.45, 0.4, 350); beep(392, 0.35, "square", 0.14, 196); }
   if (state.money > state.best) {
@@ -2445,6 +2578,9 @@ function updateModeUI() {
   $("btn-right").style.display = state.onFoot ? "none" : "flex";
   $("btn-phone").style.display = state.onFoot ? "flex" : "none";
   $("speedo").style.display = state.onFoot ? "none" : "block";
+  $("crosshair").style.display = state.onFoot ? "block" : "none";
+  $("weapon-hud").style.display = "block";
+  $("btn-fire").style.display = state.onFoot ? "flex" : "none";
 }
 function toggleVehicle() {
   if (state.mode !== "playing") return;
@@ -2456,16 +2592,18 @@ function toggleVehicle() {
     state.speed = 0;
     state.onFoot = false;
     state.vehicleKind = v.name;
-    hero.visible = v.name === "bike";
-    driver.visible = player === ownAuto;
+    hero.visible = v.name !== "car";
+    driver.visible = false;
     popup(v.name === "bike" ? "Bike mil gayi" : v.name === "auto" ? "Apni auto mil gayi" : "Gaadi mil gayi", "#F2F0E9");
     beep(520, 0.1); setTimeout(() => beep(780, 0.12), 90);
   } else {
+    if (state.airborne) { popup("Hawa me ho! Pehle land karo", "#F0B9B9"); return; }
     if (Math.abs(state.speed) > 8) { popup("Pehle gaadi roko, phir utro", "#F0B9B9"); return; }
     const f = fwd(state.heading);
     hero.position.set(player.position.x - f.y * 2.2, 0, player.position.z + f.x * 2.2);
     collideBuildings(hero.position, 0.55);
     state.heroHeading = state.heading;
+    hero.rotation.x = 0; hero.rotation.z = 0;
     state.heroSpeed = 0; state.speed = 0;
     state.onFoot = true;
     hero.visible = true;
@@ -2513,7 +2651,7 @@ bindHold("btn-gas", "gas"); bindHold("btn-brake", "brake"); bindHold("btn-nitro"
 bindHold("btn-left", "left"); bindHold("btn-right", "right");
 $("btn-horn").addEventListener("pointerdown", e => {
   e.preventDefault();
-  beep(440, 0.28, "square", 0.16); beep(554, 0.28, "square", 0.12);
+  initAudio(); sfxHorn(state.vehicleKind);
   for (const ped of peds) {
     const d = ped.mesh.position.distanceTo(pp());
     if (d < 13 && ped.fly <= 0) { ped.dir *= -1; }
@@ -2586,7 +2724,11 @@ addEventListener("keydown", e => {
   if (e.key === "ArrowDown" || k === "s") keys.brake = true;
   if (e.key === " ") { keys.nitro = true; e.preventDefault(); }
   if (e.key === "Shift") keys.run = true;
-  if ((k === "e" || k === "f") && !e.repeat) toggleVehicle();
+  if (k === "e" && !e.repeat) toggleVehicle();
+  if (k === "f") wpn.firing = true;
+  if (k === "q" && !e.repeat) switchWeapon(wpn.idx + 1);
+  if (k === "r" && !e.repeat) reloadWeapon();
+  if (["1", "2", "3", "4"].includes(k) && !e.repeat) switchWeapon(+k - 1);
   if (e.key === "Enter" && state.mode !== "playing") startGame();
 });
 addEventListener("keyup", e => {
@@ -2597,6 +2739,7 @@ addEventListener("keyup", e => {
   if (e.key === "ArrowDown" || k === "s") keys.brake = false;
   if (e.key === " ") keys.nitro = false;
   if (e.key === "Shift") keys.run = false;
+  if (k === "f") wpn.firing = false;
 });
 addEventListener("blur", () => {
   for (const k in keys) keys[k] = false;
@@ -2604,7 +2747,7 @@ addEventListener("blur", () => {
   const knob = $("joy-knob"); if (knob) knob.style.transform = "translate(-50%,-50%)";
 });
 /* test/debug ke liye asal state */
-window.__mr = { state, keys, joy, cam, hero, renderer, scene, heroPos: () => ({ x: hero.position.x, z: hero.position.z }),
+window.__mr = { state, keys, joy, cam, hero, renderer, scene, camera, peds, AGENTS, heroPos: () => ({ x: hero.position.x, z: hero.position.z }),
   playerPos: () => ({ x: pp().x, z: pp().z }) };
 let envPhaseBase = 0.16;
 $("btn-daynight").addEventListener("pointerdown", e => {
@@ -2632,11 +2775,7 @@ $("btn-quality").addEventListener("pointerdown", e => {
   popup("Quality: " + next.toUpperCase(), "#F2F0E9");
 });
 $("btn-again").addEventListener("click", startGame);
-$("btn-share").addEventListener("click", () => {
-  const text = `Mohalla Royale me maine ₹${state.money} kamaye! ` +
-    `${state.coinCount} sikke. Mohalla Royale me mujhe hara sakte ho?`;
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
-});
+/* bahari link nahi (CrazyGames niyam) */
 
 /* ================= helpers ================= */
 function collideBuildings(pos, radius) {
@@ -2800,6 +2939,625 @@ function updateEnvironment(dt) {
 }
 
 
+
+/* ================= CRAZY UPGRADE: hathiyaar, ramp stunt, asal awaaz, CrazyGames ================= */
+/* --- CrazyGames SDK v3 (portal par ho to, warna game aaram se chalta hai) --- */
+let cgReady = false;
+try {
+  if (window.CrazyGames && window.CrazyGames.SDK) {
+    const p = window.CrazyGames.SDK.init();
+    if (p && p.then) p.then(() => { cgReady = true; }).catch(() => {});
+    else cgReady = true;
+  }
+} catch (e) {}
+function cgGameplay(start) {
+  try {
+    if (!cgReady || !window.CrazyGames.SDK.game) return;
+    if (start) window.CrazyGames.SDK.game.gameplayStart();
+    else window.CrazyGames.SDK.game.gameplayStop();
+  } catch (e) {}
+}
+
+/* --- bhasha: English default, Hindi option --- */
+let LANG = localStorage.getItem("mohalla-lang") || "en";
+const STR = {
+  en: { sub: "MODERN INDIAN CITY • STUNT CITY",
+    card: "A real Indian city — <b>bazaar lanes, shops, footpaths</b> and the whole neighbourhood is yours!<br>" +
+      "Walk, run, grab any parked <b>car, bike or auto</b>. Hit the <b>stunt ramps</b>, fly through the ring of fire, collect coins.<br>" +
+      "Weapons: <b>pistol, rifle, missile launcher, bombs</b> — switch with the weapon button or keys 1-4, fire with the red button / F, reload R.<br><br>" +
+      "<b>Left joystick</b> to move • <b>drag screen</b> for camera • <b>E</b> enter/exit vehicle • desktop: WASD + Shift + mouse drag. No timer, free-roam!",
+    start: "ENTER THE CITY", vol: "Sound", langBtn: "हिंदी",
+    go: "Walk around, drive, do stunts!", quality: "Quality" },
+  hi: { sub: "MODERN INDIAN CITY • STUNT CITY",
+    card: "Asli jaisa Indian sheher — <b>bazaar gali, dukaan, footpath</b> aur poora mohalla tumhara!<br>" +
+      "Paidal ghumo, daudo, koi bhi khadi <b>gaadi, bike ya auto</b> uthao. <b>Stunt ramp</b> se udo, aag ke ring se niklo, sikke uthao.<br>" +
+      "Hathiyaar: <b>pistol, rifle, missile launcher, bomb</b> — weapon button ya 1-4 se badlo, laal button / F se chalao, R reload.<br><br>" +
+      "<b>Left joystick</b> se chalo • <b>screen ghumao</b> camera ke liye • <b>E</b> gaadi me baithna/utarna • desktop: WASD + Shift + mouse drag. Koi timer nahi, free-roam!",
+    start: "SHEHER ME GHUSO", vol: "Awaaz", langBtn: "English",
+    go: "Paidal ghumo, gaadi chalao, stunt karo!", quality: "Quality" },
+};
+function applyLang() {
+  const s = STR[LANG] || STR.en;
+  const sub = document.querySelector("#start-screen .subtitle");
+  const card = document.querySelector("#start-screen .card");
+  if (sub) sub.textContent = s.sub;
+  if (card) card.innerHTML = s.card;
+  $("btn-start").textContent = s.start;
+  $("lang-btn").textContent = s.langBtn;
+  $("vol-label").textContent = s.vol;
+  document.documentElement.lang = LANG === "hi" ? "hi" : "en";
+  localStorage.setItem("mohalla-lang", LANG);
+}
+$("lang-btn").addEventListener("click", () => { LANG = LANG === "en" ? "hi" : "en"; applyLang(); });
+applyLang();
+
+/* --- awaaz: master volume + mute --- */
+let masterGain = null, muted = false;
+function ensureMaster() {
+  if (!audio) return null;
+  if (!masterGain) {
+    masterGain = audio.createGain();
+    masterGain.gain.value = muted ? 0 : (+$("vol-slider").value) / 100;
+    masterGain.connect(audio.destination);
+  }
+  return masterGain;
+}
+$("vol-slider").addEventListener("input", e => {
+  if (masterGain && !muted) masterGain.gain.value = (+e.target.value) / 100;
+});
+$("btn-mute").addEventListener("pointerdown", e => {
+  e.preventDefault(); initAudio(); ensureMaster();
+  muted = !muted;
+  if (masterGain) masterGain.gain.value = muted ? 0 : (+$("vol-slider").value) / 100;
+  $("btn-mute").style.opacity = muted ? "0.45" : "1";
+  popup(muted ? "Sound OFF" : "Sound ON", "#F2F0E9");
+});
+function sfxNoise(dur, vol, type, f0, f1, q = 0.8) {
+  if (!audio || muted) return;
+  ensureMaster();
+  const len = Math.floor(audio.sampleRate * dur);
+  const buf = audio.createBuffer(1, len, audio.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
+  const src = audio.createBufferSource(); src.buffer = buf;
+  const f = audio.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, audio.currentTime);
+  if (f1) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), audio.currentTime + dur);
+  const g = audio.createGain();
+  g.gain.setValueAtTime(vol, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+  src.connect(f).connect(g).connect(masterGain || audio.destination);
+  src.start();
+}
+function sfxTone(freq, dur, type, vol, slideTo) {
+  if (!audio || muted) return;
+  ensureMaster();
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audio.currentTime + dur);
+  g.gain.setValueAtTime(vol, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+  o.connect(g).connect(masterGain || audio.destination);
+  o.start(); o.stop(audio.currentTime + dur);
+}
+const sfxGun = rifle => { sfxNoise(rifle ? 0.14 : 0.2, rifle ? 0.5 : 0.62, "lowpass", 5200, 420);
+  sfxNoise(0.05, 0.35, "highpass", 2600, 5000); sfxTone(150, 0.09, "triangle", 0.3, 55); };
+const sfxMissile = () => { sfxNoise(0.9, 0.4, "bandpass", 500, 2600, 2.2); sfxTone(220, 0.8, "sawtooth", 0.06, 880); };
+const sfxBoom = big => { sfxNoise(big ? 1.1 : 0.7, 0.9, "lowpass", 900, 60);
+  sfxTone(95, big ? 0.9 : 0.55, "sine", 0.85, 32); sfxNoise(0.25, 0.4, "bandpass", 1800, 300, 1); };
+const sfxHorn = kind => {
+  const base = kind === "bike" ? [523] : kind === "auto" ? [466, 587] : [370, 440];
+  for (const fr of base) { sfxTone(fr, 0.42, "sawtooth", 0.11); sfxTone(fr * 2, 0.42, "square", 0.035); }
+};
+const sfxScreech = () => sfxNoise(0.5, 0.16, "bandpass", 1750, 1250, 9);
+const sfxCrash = () => { sfxNoise(0.35, 0.55, "lowpass", 1400, 180); sfxTone(80, 0.3, "sine", 0.5, 40); };
+const sfxReload = () => { sfxNoise(0.06, 0.2, "highpass", 2000, 3000);
+  setTimeout(() => sfxNoise(0.06, 0.24, "highpass", 1500, 2600), 260); };
+
+/* --- hathiyaar --- */
+const WEAPONS = [
+  { id: "pistol", name: "PISTOL", rate: 0.3, mag: 12, auto: false, dmg: 34 },
+  { id: "rifle", name: "RIFLE", rate: 0.095, mag: 30, auto: true, dmg: 22 },
+  { id: "missile", name: "MISSILE", rate: 1.15, mag: 4, auto: false, dmg: 100 },
+  { id: "bomb", name: "BOMB", rate: 0.85, mag: 6, auto: false, dmg: 80 },
+];
+const wpn = { idx: 0, ammo: WEAPONS.map(w => w.mag), cool: 0, reloading: 0, firing: false };
+function weaponMeshes() {
+  const dark = new THREE.MeshStandardMaterial({ color: 0x22242a, roughness: 0.45, metalness: 0.7 });
+  const grip = new THREE.MeshStandardMaterial({ color: 0x4a3423, roughness: 0.85 });
+  const out = {};
+  { /* pistol */
+    const g = new THREE.Group();
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.3), dark); slide.position.z = -0.1;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.09, 8), dark);
+    barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.01, -0.29);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.07), grip);
+    handle.position.set(0, -0.1, 0.03); handle.rotation.x = 0.25;
+    g.add(slide, barrel, handle); out.pistol = g;
+  }
+  { /* rifle */
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.62), dark); body.position.z = -0.22;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 8), dark);
+    barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, -0.68);
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.2, 0.08), dark);
+    mag.position.set(0, -0.13, -0.3); mag.rotation.x = 0.3;
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.24), grip);
+    stock.position.set(0, -0.03, 0.18);
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.12), dark);
+    sight.position.set(0, 0.09, -0.3);
+    g.add(body, barrel, mag, stock, sight); out.rifle = g;
+  }
+  { /* missile launcher: kandhe par tube */
+    const g = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.95, 14),
+      new THREE.MeshStandardMaterial({ color: 0x3d4a35, roughness: 0.6, metalness: 0.3 }));
+    tube.rotation.x = Math.PI / 2; tube.position.z = -0.15;
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.02, 8, 16), dark);
+    mouth.position.z = -0.63;
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.16), dark);
+    sight.position.set(0, 0.13, -0.25);
+    const gripH = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.06), grip);
+    gripH.position.set(0, -0.14, -0.05);
+    g.add(tube, mouth, sight, gripH); out.missile = g;
+  }
+  { /* bomb: gola haath me */
+    const g = new THREE.Group();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12),
+      new THREE.MeshStandardMaterial({ color: 0x2e3a2e, roughness: 0.55, metalness: 0.4 }));
+    const pin = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc9ccd6, metalness: 0.9, roughness: 0.3 }));
+    pin.position.y = 0.1;
+    g.add(ball, pin); out.bomb = g;
+  }
+  return out;
+}
+const wpnMeshes = weaponMeshes();
+{
+  const hand = hero.userData.limbs.foreR;
+  for (const id in wpnMeshes) {
+    wpnMeshes[id].position.set(0, -0.42, -0.06);
+    wpnMeshes[id].rotation.x = -1.28; /* banduk aage taani, upar nahi */
+    wpnMeshes[id].visible = id === "pistol";
+    hand.add(wpnMeshes[id]);
+  }
+}
+const muzzle = glowSprite("rgba(255,190,80,0.95)", 0.55, 0.95);
+muzzle.visible = false; scene.add(muzzle);
+let muzzleT = 0;
+function updateWeaponHUD() {
+  const w = WEAPONS[wpn.idx];
+  $("weapon-hud").textContent = w.name + "  " +
+    (wpn.reloading > 0 ? "RELOADING…" : wpn.ammo[wpn.idx] + " / ∞");
+}
+function switchWeapon(i) {
+  wpn.cool = 0;
+  wpn.idx = ((i % WEAPONS.length) + WEAPONS.length) % WEAPONS.length;
+  for (const id in wpnMeshes) wpnMeshes[id].visible = id === WEAPONS[wpn.idx].id;
+  sfxReload(); updateWeaponHUD();
+  popup(WEAPONS[wpn.idx].name, "#F2F0E9");
+}
+function reloadWeapon() {
+  const w = WEAPONS[wpn.idx];
+  if (wpn.reloading > 0 || wpn.ammo[wpn.idx] === w.mag) return;
+  wpn.reloading = w.id === "missile" ? 2.2 : 1.3;
+  sfxReload(); updateWeaponHUD();
+}
+$("btn-weapon").addEventListener("pointerdown", e => { e.preventDefault(); switchWeapon(wpn.idx + 1); });
+{
+  const fb = $("btn-fire");
+  fb.addEventListener("pointerdown", e => { e.preventDefault(); wpn.firing = true; fb.classList.add("on"); });
+  const off = e => { wpn.firing = false; fb.classList.remove("on"); };
+  fb.addEventListener("pointerup", off); fb.addEventListener("pointercancel", off);
+  fb.addEventListener("contextmenu", e => e.preventDefault());
+}
+
+/* projectiles + tracer + dhamaka pool */
+const projectiles = [];
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Group();
+  const rocket = new THREE.Group();
+  const rbody = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.55, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd8d3c4, roughness: 0.4, metalness: 0.4 }));
+  rbody.rotation.x = Math.PI / 2;
+  const rtip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 10),
+    new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.5 }));
+  rtip.rotation.x = -Math.PI / 2; rtip.position.z = -0.37;
+  const rflame = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+  rflame.rotation.x = Math.PI / 2; rflame.position.z = 0.5;
+  rocket.add(rbody, rtip, rflame);
+  const bombBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x2e3a2e, roughness: 0.55, metalness: 0.4 }));
+  g.add(rocket, bombBall); g.visible = false; scene.add(g);
+  projectiles.push({ g, rocket, bombBall, kind: null, vel: new THREE.Vector3(), life: 0, fuse: 0 });
+}
+const tracers = [];
+for (let i = 0; i < 8; i++) {
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0 }));
+  line.frustumCulled = false; scene.add(line);
+  tracers.push({ line, life: 0 });
+}
+const fireballs = [];
+for (let i = 0; i < 6; i++) {
+  const sp = glowSprite("rgba(255,140,40,0.95)", 1, 0.95);
+  sp.visible = false; scene.add(sp);
+  fireballs.push({ sp, life: 0, max: 1 });
+}
+function spawnTracer(a, b) {
+  const t = tracers.find(q => q.life <= 0) || tracers[0];
+  const pos = t.line.geometry.attributes.position;
+  pos.setXYZ(0, a.x, a.y, a.z); pos.setXYZ(1, b.x, b.y, b.z);
+  pos.needsUpdate = true;
+  t.life = 0.07; t.line.material.opacity = 0.9;
+}
+function vehicleList() {
+  return [ownAuto, ...traffic, ...police.filter(p => p.active).map(p => p.mesh),
+    ...parkedCars.map(p => p.mesh)];
+}
+function damageVehicle(veh, dmg, at) {
+  if (veh.userData.dead) return;
+  veh.userData.hp = (veh.userData.hp ?? 100) - dmg;
+  for (let i = 0; i < 4; i++) spawnDust(at.x, at.y + 0.4, at.z, 0.8, 0x555555);
+  if (veh.userData.hp <= 0) {
+    veh.userData.dead = true;
+    veh.rotation.z = 0.35;
+    explode(veh.position.clone().setY(1), 6, false);
+    if (veh === player && !state.onFoot) { state.speed = 0; popup("Gaadi khatm! Utar jao", "#F0B9B9"); }
+  }
+}
+function explode(pos, radius = 7, hurtWanted = true) {
+  sfxBoom(radius > 6);
+  state.shake = Math.min(1.2, state.shake + 0.75);
+  const fb = fireballs.find(q => q.life <= 0) || fireballs[0];
+  fb.life = fb.max = 0.55; fb.sp.visible = true;
+  fb.sp.position.copy(pos); fb.sp.scale.setScalar(1.5);
+  fb.sp.material.opacity = 0.95;
+  for (let i = 0; i < 16; i++)
+    spawnDust(pos.x, pos.y + Math.random() * 1.5, pos.z, radius * 0.8,
+      i % 3 ? 0x4a4a4a : 0xff9a3c);
+  for (const ped of peds) {
+    const d = ped.mesh.position.distanceTo(pos);
+    if (d < radius + 2 && ped.fly <= 0) {
+      const ax = (ped.mesh.position.x - pos.x) / (d || 1),
+        az = (ped.mesh.position.z - pos.z) / (d || 1);
+      ped.fly = 1.2; ped.vx = ax * 14; ped.vz = az * 14; ped.vy = 9;
+      ped.cool = 3;
+    }
+  }
+  for (const a of AGENTS) {
+    if (Math.hypot(a.x - pos.x, a.z - pos.z) < radius + 2) a.down = 3.5;
+  }
+  for (const veh of vehicleList()) {
+    const d = veh.position.distanceTo(pos);
+    if (d < radius + 2.5 && !veh.userData.dead)
+      damageVehicle(veh, d < radius * 0.6 ? 90 : 45, veh.position.clone().setY(1));
+  }
+  if (hurtWanted && state.mode === "playing") addWanted(1, "dhamaka!");
+}
+function aimDir() {
+  const f = fwd(cam.heading);
+  const dy = -(cam.pitch - 0.2) * 0.85;
+  const v = new THREE.Vector3(f.x, dy, f.y);
+  return v.normalize();
+}
+function fireWeapon() {
+  const w = WEAPONS[wpn.idx];
+  if (state.mode !== "playing" || wpn.cool > 0 || wpn.reloading > 0) return;
+  if (wpn.ammo[wpn.idx] <= 0) { reloadWeapon(); return; }
+  wpn.ammo[wpn.idx]--; wpn.cool = w.rate;
+  const origin = pp().clone(); origin.y = state.onFoot ? 1.55 : 1.35;
+  const dir = aimDir();
+  if (w.id === "missile" || w.id === "bomb") {
+    const pr = projectiles.find(q => !q.kind);
+    if (pr) {
+      pr.kind = w.id; pr.life = 5; pr.fuse = w.id === "bomb" ? 1.7 : 5;
+      pr.g.visible = true;
+      pr.rocket.visible = w.id === "missile";
+      pr.bombBall.visible = w.id === "bomb";
+      pr.g.position.copy(origin).addScaledVector(dir, 0.8);
+      pr.vel.copy(dir).multiplyScalar(w.id === "missile" ? 42 : 17);
+      if (w.id === "bomb") pr.vel.y += 6.5;
+      pr.g.lookAt(pr.g.position.clone().add(dir));
+    }
+    if (w.id === "missile") sfxMissile(); else sfxTone(300, 0.15, "triangle", 0.15, 140);
+    state.shake = Math.min(1, state.shake + 0.18);
+    updateWeaponHUD();
+    return;
+  }
+  /* gun: ray march */
+  sfxGun(w.id === "rifle");
+  muzzle.position.copy(origin).addScaledVector(dir, 1.1);
+  muzzle.visible = true; muzzleT = 0.05;
+  state.shake = Math.min(1, state.shake + (w.id === "rifle" ? 0.06 : 0.12));
+  const spread = w.id === "rifle" ? 0.012 : 0.02;
+  dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread;
+  dir.normalize();
+  let hitPos = origin.clone().addScaledVector(dir, 90), hitDone = false;
+  for (let d = 1.2; d < 90 && !hitDone; d += 0.9) {
+    const p = origin.clone().addScaledVector(dir, d);
+    if (p.y <= 0.05) { hitPos = p; hitDone = true; break; }
+    for (const ped of peds) {
+      if (ped.fly > 0 || !ped.mesh.visible) continue;
+      if (Math.abs(ped.mesh.position.x - p.x) < 0.55 &&
+          Math.abs(ped.mesh.position.z - p.z) < 0.55 && p.y < 2.1) {
+        hitPos = p; hitDone = true;
+        ped.fly = 1.1; ped.vx = dir.x * 11; ped.vz = dir.z * 11; ped.vy = 6.5; ped.cool = 3;
+        addWanted(1, "goli chalayi!");
+        popup("NPC gir gaya!", "#F0B9B9");
+        break;
+      }
+    }
+    if (hitDone) break;
+    for (const a of AGENTS) {
+      if (Math.abs(a.x - p.x) < 0.7 && Math.abs(a.z - p.z) < 0.7 && p.y < 2.2) {
+        hitPos = p; hitDone = true; a.down = 3.5;
+        addWanted(1, "goli chalayi!");
+        popup(a.name + " gir gaya!", "#F0B9B9");
+        break;
+      }
+    }
+    if (hitDone) break;
+    for (const veh of vehicleList()) {
+      if (veh === player && !state.onFoot) continue;
+      if (Math.abs(veh.position.x - p.x) < 1.25 &&
+          Math.abs(veh.position.z - p.z) < 2.1 && p.y < 1.9) {
+        hitPos = p; hitDone = true;
+        damageVehicle(veh, w.dmg, p);
+        if (veh.userData.hp < 55) popup("Gaadi se dhuaan nikal raha hai!", "#ffd76e");
+        break;
+      }
+    }
+    if (hitDone) break;
+    for (const c of colliders) {
+      if (p.x > c.minX && p.x < c.maxX && p.z > c.minZ && p.z < c.maxZ && p.y < 14) {
+        hitPos = p; hitDone = true; break;
+      }
+    }
+  }
+  spawnTracer(origin.clone().addScaledVector(dir, 0.9), hitPos);
+  for (let i = 0; i < 3; i++) spawnDust(hitPos.x, hitPos.y, hitPos.z, 0.3, 0xffd76e);
+  updateWeaponHUD();
+}
+
+/* --- ramp + stunt + boost + ring of fire --- */
+const RAMPS = [
+  { x: 0, z: 30, heading: 0, w: 7, len: 16, h: 3.4 },          /* chauraaha bada jump */
+  { x: 80, z: -46, heading: 0, w: 6, len: 14, h: 3 },
+  { x: -80, z: 52, heading: Math.PI, w: 6, len: 14, h: 3 },
+  { x: 138, z: 80, heading: -Math.PI / 2, w: 7, len: 16, h: 3.4 }, /* highway */
+  { x: 0, z: -318, heading: 0, w: 6, len: 14, h: 3 },          /* OSM spawn ke paas */
+  { x: -160, z: -30, heading: 0, w: 6, len: 14, h: 3 },
+];
+const BOOSTS = [[0, -70], [80, 30], [-80, -90], [120, 80], [0, -280]];
+const RING = { x: 0, y: 5.2, z: 2, r: 3.4 };
+{
+  const chevC = document.createElement("canvas"); chevC.width = chevC.height = 128;
+  const cg2 = chevC.getContext("2d");
+  cg2.fillStyle = "#2c2f36"; cg2.fillRect(0, 0, 128, 128);
+  cg2.fillStyle = "#E6AD42";
+  for (let i = 0; i < 3; i++) {
+    cg2.beginPath();
+    cg2.moveTo(14, 108 - i * 40); cg2.lineTo(64, 66 - i * 40); cg2.lineTo(114, 108 - i * 40);
+    cg2.lineTo(114, 88 - i * 40); cg2.lineTo(64, 46 - i * 40); cg2.lineTo(14, 88 - i * 40);
+    cg2.closePath(); cg2.fill();
+  }
+  const chevTex = new THREE.CanvasTexture(chevC);
+  chevTex.colorSpace = THREE.SRGBColorSpace;
+  chevTex.wrapS = chevTex.wrapT = THREE.RepeatWrapping; chevTex.repeat.set(1.6, 3);
+  const rampMat = new THREE.MeshStandardMaterial({ map: chevTex, roughness: 0.85 });
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x8a4a42, roughness: 0.9 });
+  for (const r of RAMPS) {
+    const grp = new THREE.Group();
+    const ang = Math.atan2(r.h, r.len);
+    const slabLen = Math.hypot(r.len, r.h);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.28, slabLen), rampMat);
+    slab.position.set(0, r.h / 2, 0); slab.rotation.x = ang; slab.castShadow = true;
+    grp.add(slab);
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.3, r.h, 0.3), sideMat);
+      side.position.set(sx * (r.w / 2 - 0.2), r.h / 2, -r.len / 2 + 0.4);
+      side.castShadow = true; grp.add(side);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, slabLen),
+        new THREE.MeshStandardMaterial({ color: 0xE6AD42, roughness: 0.6 }));
+      rail.position.set(sx * (r.w / 2 - 0.06), r.h / 2 + 0.35, 0); rail.rotation.x = ang;
+      grp.add(rail);
+    }
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.16, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0xd65353, roughness: 0.7 }));
+    lip.position.set(0, r.h + 0.05, -r.len / 2); grp.add(lip);
+    grp.position.set(r.x, 0, r.z); grp.rotation.y = r.heading;
+    scene.add(grp);
+  }
+  /* ring of fire */
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(RING.r, 0.16, 10, 40),
+    new THREE.MeshStandardMaterial({ color: 0xff7a1c, emissive: 0xff5a00,
+      emissiveIntensity: 1.6, roughness: 0.5 }));
+  ring.position.set(RING.x, RING.y, RING.z); scene.add(ring);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    const fl = glowSprite("rgba(255,150,50,0.9)", 1.15, 0.75);
+    fl.position.set(RING.x + Math.cos(a) * RING.r, RING.y + Math.sin(a) * RING.r, RING.z);
+    scene.add(fl);
+  }
+  for (const sx of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, RING.y, 8),
+      new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.7, metalness: 0.5 }));
+    post.position.set(RING.x + sx * RING.r, RING.y / 2, RING.z); scene.add(post);
+  }
+  /* boost pad */
+  const boostMat = new THREE.MeshStandardMaterial({ color: 0x1c4a6e, emissive: 0x2e9be6,
+    emissiveIntensity: 1.1, roughness: 0.5 });
+  for (const [bx, bz] of BOOSTS) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.07, 7), boostMat);
+    pad.position.set(bx, 0.05, bz); scene.add(pad);
+    for (let i = 0; i < 3; i++) {
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.7, 4),
+        new THREE.MeshBasicMaterial({ color: 0xbfe6ff }));
+      arrow.rotation.x = -Math.PI / 2; arrow.rotation.y = Math.PI / 4;
+      arrow.scale.set(1, 1, 0.25);
+      arrow.position.set(bx, 0.12, bz + 2.2 - i * 2.2); scene.add(arrow);
+    }
+  }
+}
+state.airY = 0; state.vy = 0; state.airborne = false;
+state.airTime = 0; state.flip = 0; state.ringDone = false; state.stunt = 0;
+let boostCool = 0, screechCool = 0, smokeTimer = 0;
+function rampGroundY(x, z) {
+  let best = 0, ramp = null;
+  for (const r of RAMPS) {
+    const f = fwd(r.heading);
+    const rx = Math.cos(r.heading), rz = -Math.sin(r.heading);
+    const dx = x - r.x, dz = z - r.z;
+    const along = dx * f.x + dz * f.y, side = dx * rx + dz * rz;
+    if (Math.abs(side) < r.w / 2 && along > -r.len / 2 - 1 && along < r.len / 2) {
+      const y = r.h * THREE.MathUtils.clamp((along + r.len / 2) / r.len, 0, 1);
+      if (y > best) { best = y; ramp = r; }
+    }
+  }
+  return { y: best, ramp };
+}
+function updateCrazy(dt) {
+  /* hathiyaar timing */
+  wpn.cool = Math.max(0, wpn.cool - dt);
+  if (wpn.reloading > 0) {
+    wpn.reloading -= dt;
+    if (wpn.reloading <= 0) { wpn.ammo[wpn.idx] = WEAPONS[wpn.idx].mag; updateWeaponHUD(); }
+  }
+  if (wpn.firing && state.mode === "playing") {
+    fireWeapon();
+    if (!WEAPONS[wpn.idx].auto) wpn.firing = false;
+  }
+  if (muzzleT > 0) { muzzleT -= dt; if (muzzleT <= 0) muzzle.visible = false; }
+  for (const t of tracers) if (t.life > 0) {
+    t.life -= dt; t.line.material.opacity = Math.max(0, t.life / 0.07) * 0.9;
+  }
+  for (const fb of fireballs) if (fb.life > 0) {
+    fb.life -= dt;
+    const k = 1 - fb.life / fb.max;
+    fb.sp.scale.setScalar(1.5 + k * 9);
+    fb.sp.material.opacity = 0.95 * (1 - k);
+    if (fb.life <= 0) fb.sp.visible = false;
+  }
+  /* projectile */
+  for (const pr of projectiles) {
+    if (!pr.kind) continue;
+    pr.life -= dt; pr.fuse -= dt;
+    if (pr.kind === "bomb") pr.vel.y -= 21 * dt;
+    pr.g.position.addScaledVector(pr.vel, dt);
+    if (pr.kind === "missile") {
+      pr.g.lookAt(pr.g.position.clone().add(pr.vel));
+      spawnDust(pr.g.position.x, pr.g.position.y, pr.g.position.z, 0.25, 0xffc38a);
+    }
+    const p = pr.g.position;
+    let boom = pr.fuse <= 0 || pr.life <= 0;
+    if (p.y <= 0.25) { p.y = Math.max(0.25, p.y); boom = true; }
+    if (!boom && pr.kind === "missile") {
+      for (const veh of vehicleList()) {
+        if (veh === player && !state.onFoot) continue;
+        if (Math.abs(veh.position.x - p.x) < 1.4 && Math.abs(veh.position.z - p.z) < 2.3 && p.y < 2.2) { boom = true; break; }
+      }
+      if (!boom) for (const c of colliders)
+        if (p.x > c.minX && p.x < c.maxX && p.z > c.minZ && p.z < c.maxZ && p.y < 14) { boom = true; break; }
+    }
+    if (boom) {
+      explode(p.clone(), pr.kind === "missile" ? 8 : 6.5);
+      pr.kind = null; pr.g.visible = false;
+    }
+  }
+  /* agent girna / uthna */
+  for (const a of AGENTS) {
+    if (a.down > 0) {
+      a.down -= dt;
+      a.mesh.rotation.x += (-Math.PI / 2 + 0.12 - a.mesh.rotation.x) * Math.min(1, dt * 7);
+      if (a.down <= 0) a.mesh.rotation.x = 0;
+    }
+  }
+  /* kharab gaadi se dhuaan */
+  smokeTimer -= dt;
+  if (smokeTimer <= 0) {
+    smokeTimer = 0.16;
+    for (const veh of vehicleList()) {
+      const hp = veh.userData.hp ?? 100;
+      if (hp < 55 && veh.position.distanceTo(pp()) < 90)
+        spawnDust(veh.position.x, 1.1, veh.position.z, 0.7, veh.userData.dead ? 0x2e2e2e : 0x666666);
+    }
+  }
+  /* brake screech */
+  screechCool -= dt;
+  if (!state.onFoot && keys.brake && state.speed > 14 && screechCool <= 0) {
+    sfxScreech(); screechCool = 0.65;
+  }
+  /* ramp / hawa / stunt */
+  boostCool = Math.max(0, boostCool - dt);
+  if (state.mode !== "playing") return;
+  if (!state.onFoot) {
+    const g = rampGroundY(player.position.x, player.position.z);
+    if (!state.airborne) {
+      if (g.ramp && g.y > 0.15) {
+        const f = fwd(g.ramp.heading);
+        const along = (player.position.x - g.ramp.x) * f.x + (player.position.z - g.ramp.z) * f.y;
+        const headingDot = Math.cos(wrapAngle(state.heading - g.ramp.heading));
+        if (along > g.ramp.len / 2 - 1.6 && state.speed > 7 && headingDot > 0.6) {
+          state.airborne = true; state.airTime = 0; state.flip = 0; state.ringDone = false;
+          state.vy = state.speed * (g.ramp.h / g.ramp.len) * 1.55 + 2.2;
+          state.airY = g.y;
+          player.rotation.order = "YXZ";
+          popup("STUNT JUMP!", "#ffd76e");
+          sfxTone(520, 0.3, "triangle", 0.16, 1040);
+        } else state.airY = g.y;
+      } else state.airY = Math.max(0, state.airY - dt * 9);
+    }
+    if (state.airborne) {
+      state.airTime += dt;
+      state.vy -= 21 * dt;
+      state.airY += state.vy * dt;
+      const flipRate = Math.abs(state.speed) > 17 ? 2.6 : 0.9;
+      state.flip += flipRate * dt;
+      player.rotation.x = state.flip % (Math.PI * 2);
+      if (!state.ringDone) {
+        const d = Math.hypot(player.position.x - RING.x,
+          (state.airY + 1) - RING.y, player.position.z - RING.z);
+        if (d < RING.r + 0.6) {
+          state.ringDone = true; state.stunt += 500; state.money += 500;
+          popup("RING OF FIRE! +500", "#ffb37a");
+          sfxTone(880, 0.35, "triangle", 0.2, 1560);
+        }
+      }
+      if (state.airY <= 0 && state.vy < 0) {
+        state.airY = 0; state.airborne = false;
+        const flips = Math.floor(state.flip / (Math.PI * 2));
+        const pts = Math.round(state.airTime * 120) + flips * 300;
+        state.stunt += pts; state.money += pts;
+        player.rotation.x = 0;
+        state.shake = Math.min(1, state.shake + 0.35);
+        sfxCrash();
+        for (let i = 0; i < 6; i++)
+          spawnDust(player.position.x, 0.3, player.position.z, 1.6, 0xd8c4a8);
+        popup("STUNT +" + pts + (flips ? " (" + flips + " flip!)" : ""), "#ffd76e");
+      }
+    }
+    /* boost pad */
+    if (boostCool <= 0 && state.speed > 3) {
+      for (const [bx, bz] of BOOSTS) {
+        if (Math.abs(player.position.x - bx) < 2.6 && Math.abs(player.position.z - bz) < 4) {
+          state.speed = Math.min(52, state.speed + 17);
+          boostCool = 1.6;
+          popup("BOOST!", "#9adcff");
+          sfxNoise(0.5, 0.3, "bandpass", 600, 2400, 2);
+          break;
+        }
+      }
+    }
+  } else {
+    state.airY = rampGroundY(hero.position.x, hero.position.z).y;
+  }
+}
+updateWeaponHUD();
+Object.assign(window.__mr, { wpn, fireWeapon, switchWeapon, explode, RAMPS });
+
 /* ================= Phase 1: draw call kam karo (merge + vertex color) =================
    Ek jaise material wale mesh ek bade mesh me judte hain, rang vertex color me bake hota hai.
    Static sheher, har gaadi ka body, har wheel, ped, NPC, badal — sab merge.
@@ -2913,8 +3671,14 @@ function collectMeshes(root, exclude) {
     veh.userData.wheels = pivots;
   }
   /* ped + NPC + badal: har ek apne group me merge */
-  for (const p of peds) mergeMeshList(collectMeshes(p.mesh, null), p.mesh, true);
-  for (const a of AGENTS) mergeMeshList(collectMeshes(a.mesh, null), a.mesh, true);
+  for (const p of [...peds, ...AGENTS]) {
+    const pivots = new Set(Object.values(p.mesh.userData.limbs || {}));
+    mergeMeshList(collectMeshes(p.mesh, pivots), p.mesh, true);
+    for (const pivot of pivots) {
+      const direct = pivot.children.filter(c => c.isMesh);
+      if (direct.length > 1) mergeMeshList(direct, pivot, true);
+    }
+  }
   for (const cl of (window.__clouds || [])) mergeMeshList(collectMeshes(cl, null), cl, false);
   for (const b of (window.__birds || [])) mergeMeshList(collectMeshes(b, null), b, false);
   mergeMeshList(collectMeshes(driver, null), driver, false);
@@ -2929,7 +3693,8 @@ function collectMeshes(root, exclude) {
   /* static sheher: dynamic root chhod kar sab scene mesh ek saath */
   const dynamicRoots = new Set([hero, ownAuto, ...traffic, ...police.map(p => p.mesh),
     ...parkedCars.map(p => p.mesh), ...peds.map(p => p.mesh), ...AGENTS.map(a => a.mesh),
-    ...(window.__clouds || []), ...(window.__birds || []), coinMesh, rainPoints]);
+    ...(window.__clouds || []), ...(window.__birds || []), coinMesh, rainPoints,
+    muzzle, ...projectiles.map(q => q.g), ...fireballs.map(q => q.sp)]);
   const staticMeshes = [];
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh) return;
@@ -2968,6 +3733,7 @@ function animate() {
     fpsTime = 0; fpsCount = 0;
   }
   updateEnvironment(dt);
+  updateCrazy(dt);
   if (window.__districtUpdate) window.__districtUpdate(dt, state.elapsed);
   /* jeevant sheher: badal, pakshi, paani, dust */
   if (window.__clouds) for (const cl of window.__clouds) { cl.position.x += dt * 1.1; if (cl.position.x > 380) cl.position.x = -380; }
@@ -3052,8 +3818,13 @@ function animate() {
       if (fl.visible) fl.scale.set(1, 0.8 + Math.random() * 0.8, 1);
     }
     if (engineOsc) {
-      engineOsc.frequency.value = 52 + Math.abs(state.speed) * 4.2 + (keys.nitro && keys.gas ? 34 : 0);
-      engineGain.gain.value = 0.026;
+      const sp = Math.abs(state.speed);
+      const base = state.vehicleKind === "bike" ? 68 + sp * 6.2
+        : state.vehicleKind === "auto" ? 54 + sp * 4.1 : 44 + sp * 3.1;
+      engineOsc.frequency.value = base + (keys.nitro && gasIn > 0 ? 38 : 0) +
+        (gasIn > 0 ? Math.sin(state.elapsed * 27) * 3 : 0);
+      const putter = state.vehicleKind === "auto" ? 0.75 + 0.25 * Math.sin(state.elapsed * 31) : 1;
+      engineGain.gain.value = (muted ? 0 : 0.03) * putter;
     }
 
     }
@@ -3085,37 +3856,45 @@ function animate() {
 
   /* player visuals */
   if (!state.onFoot) player.rotation.y = state.heading;
-  player.position.y = Math.abs(Math.sin(state.elapsed * 15)) * 0.02 * Math.min(1, Math.abs(state.speed) / 18);
+  player.position.y = (state.airY || 0) +
+    Math.abs(Math.sin(state.elapsed * 15)) * 0.02 * Math.min(1, Math.abs(state.speed) / 18);
   /* hero paidal animation: haath-pair swing */
   hero.rotation.y = state.heroHeading;
   {
     const spdF = Math.min(1, Math.abs(state.heroSpeed) / 5);
     const swing = Math.sin(state.walkPhase) * spdF * 0.8;
     const L = hero.userData.limbs;
-    if (!state.onFoot && state.vehicleKind === "bike") {
-      /* bike par baitha hero, mod par jhukta hai */
-      hero.position.set(player.position.x, 0.34, player.position.z);
+    if (!state.onFoot) {
+      /* baitha hero: munh aage, haath handle/steering par, pair peg/pedal par */
+      const bf = fwd(state.heading);
+      const back = state.vehicleKind === "bike" ? 0.38 : -0.32;
+      hero.position.set(player.position.x - bf.x * back,
+        (state.vehicleKind === "bike" ? 0.16 : 0.2) + (state.airY || 0),
+        player.position.z - bf.y * back);
       hero.rotation.y = state.heading;
-      hero.rotation.x = 0.34;
-      hero.rotation.z = steerSmooth * Math.min(1, Math.abs(state.speed) / 16) * 0.5;
-      L.armL.rotation.x = -0.95; L.armR.rotation.x = -0.95;
-      L.armL.rotation.z = 0.32; L.armR.rotation.z = -0.32;
-      L.foreL.rotation.x = -0.35; L.foreR.rotation.x = -0.35;
-      L.legL.rotation.x = -1.15; L.legR.rotation.x = -1.15;
-      L.legL.rotation.z = 0.3; L.legR.rotation.z = -0.3;
-      L.shinL.rotation.x = 1.5; L.shinR.rotation.x = 1.5;
+      hero.rotation.x = state.vehicleKind === "bike" ? -0.3 : -0.07;
+      hero.rotation.z = steerSmooth * Math.min(1, Math.abs(state.speed) / 16) * 0.42;
+      L.armL.rotation.x = 0.92; L.armR.rotation.x = 0.92;
+      L.armL.rotation.z = 0.3; L.armR.rotation.z = -0.3;
+      L.foreL.rotation.x = -0.32; L.foreR.rotation.x = -0.32;
+      L.legL.rotation.x = 1.18; L.legR.rotation.x = 1.18;
+      L.legL.rotation.z = 0.26; L.legR.rotation.z = -0.26;
+      L.shinL.rotation.x = -1.42; L.shinR.rotation.x = -1.42;
     } else {
       hero.rotation.z = 0;
-      L.armL.rotation.x = swing; L.armR.rotation.x = -swing;
-      L.armL.rotation.z = 0.09 + Math.abs(swing) * 0.07; L.armR.rotation.z = -0.09 - Math.abs(swing) * 0.07;
+      L.armL.rotation.x = swing;
+      L.armL.rotation.z = 0.09 + Math.abs(swing) * 0.07;
       L.foreL.rotation.x = -0.25 - Math.max(0, swing) * 0.7;
-      L.foreR.rotation.x = -0.25 - Math.max(0, -swing) * 0.7;
+      /* dahina haath hathiyaar taane hue (crosshair disha) */
+      L.armR.rotation.x = 1.32 + (cam.pitch - 0.24) * 0.7;
+      L.armR.rotation.z = -0.12;
+      L.foreR.rotation.x = -0.08;
       L.legL.rotation.x = -swing; L.legR.rotation.x = swing;
       L.legL.rotation.z = 0.03; L.legR.rotation.z = -0.03;
       L.shinL.rotation.x = Math.max(0, Math.sin(state.walkPhase - 0.7)) * spdF * 1.05;
       L.shinR.rotation.x = Math.max(0, Math.sin(state.walkPhase + Math.PI - 0.7)) * spdF * 1.05;
       hero.rotation.x = Math.min(0.14, Math.abs(state.heroSpeed) * 0.012);
-      hero.position.y = Math.abs(Math.sin(state.walkPhase)) * 0.055 * spdF;
+      hero.position.y = (state.airY || 0) + Math.abs(Math.sin(state.walkPhase)) * 0.055 * spdF;
     }
   }
   const steerVis = steerSmooth;
@@ -3169,13 +3948,38 @@ function animate() {
       continue;
     }
     ped.cool = Math.max(0, ped.cool - dt);
+    if (ped.stand) {
+      const L2 = m.userData.limbs;
+      if (L2) {
+        const sway = Math.sin(state.elapsed * 1.7 + ped.phase);
+        L2.armL.rotation.x = sway * 0.35; L2.armR.rotation.x = -sway * 0.35;
+        L2.legL.rotation.x = 0.04; L2.legR.rotation.x = -0.04;
+      }
+      m.position.y = 0;
+      const dS = m.position.distanceTo(pp());
+      if (playing && dS < 6 && (state.onFoot ? Math.abs(state.heroSpeed) : Math.abs(state.speed)) > 9) {
+        const ax = (m.position.x - pp().x) / (dS || 1), az = (m.position.z - pp().z) / (dS || 1);
+        m.position.x += ax * dt * 6; m.position.z += az * dt * 6;
+        m.rotation.y = Math.atan2(-ax, -az);
+      } else if (ped.home) {
+        m.position.x += (ped.home[0] - m.position.x) * Math.min(1, dt * 1.5);
+        m.position.z += (ped.home[1] - m.position.z) * Math.min(1, dt * 1.5);
+        m.rotation.y += (ped.face - m.rotation.y) * Math.min(1, dt * 2);
+      }
+      continue;
+    }
     if (ped.vertical) m.position.z += ped.dir * ped.speed * dt;
     else m.position.x += ped.dir * ped.speed * dt;
     if (m.position.z > WORLD) m.position.z = -WORLD;
     if (m.position.z < -WORLD) m.position.z = WORLD;
     if (m.position.x > WORLD) m.position.x = -WORLD;
     if (m.position.x < -WORLD) m.position.x = WORLD;
-    m.position.y = Math.abs(Math.sin(state.elapsed * 7 + m.position.x)) * 0.09;
+    ped.phase = (ped.phase || 0) + dt * ped.speed * 3.4;
+    m.position.y = Math.abs(Math.sin(ped.phase)) * 0.045;
+    { const L2 = m.userData.limbs;
+      if (L2) { const sw = Math.sin(ped.phase) * 0.62;
+        L2.armL.rotation.x = sw; L2.armR.rotation.x = -sw;
+        L2.legL.rotation.x = -sw; L2.legR.rotation.x = sw; } }
     m.rotation.y = ped.vertical ? (ped.dir > 0 ? Math.PI : 0) : (ped.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
     const d = m.position.distanceTo(pp());
     const threatSpeed = state.onFoot ? Math.abs(state.heroSpeed) : Math.abs(state.speed);
@@ -3315,11 +4119,11 @@ function animate() {
     const px0 = pp().x, pz0 = pp().z;
     for (const veh of [...traffic, ...parkedCars.map(p => p.mesh)]) {
       const d2 = (veh.position.x - px0) ** 2 + (veh.position.z - pz0) ** 2;
-      veh.visible = d2 < 155 * 155 || veh === player;
+      veh.visible = d2 < 125 * 125 || veh === player;
     }
     for (const pd of peds) {
       const d2 = (pd.mesh.position.x - px0) ** 2 + (pd.mesh.position.z - pz0) ** 2;
-      pd.mesh.visible = d2 < 150 * 150;
+      pd.mesh.visible = d2 < 95 * 95;
     }
   }
   if (mmTimer <= 0) { drawMinimap(); mmTimer = 0.12; }
@@ -3337,18 +4141,6 @@ addEventListener("resize", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && engineGain) engineGain.gain.value = 0;
 });
-</script>
-<script>
-// Telegram Mini App: bot ke andar khule to fullscreen + ready
-try {
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && tg.initData) {
-    tg.ready(); tg.expand();
-    if (tg.requestFullscreen) { try { tg.requestFullscreen(); } catch(e){} }
-    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-    window.__tg = tg;
-  }
-} catch(e) {}
 </script>
 </body>
 </html>
